@@ -120,7 +120,7 @@ export async function fundOrder(buyer: TestUser, orderId: string): Promise<Order
     throw new Error("Both signatures are needed to fund");
   const terms = payload.typedData.message;
   await buyer.send(
-    buyer.contract.fundOrder(terms, buyerSignature, sellerSignature, { value: terms.priceWei })
+    buyer.contract.payIntoEscrowAndStartOrder(terms, buyerSignature, sellerSignature, { value: terms.priceWei })
   );
   return buyer.get<OrderDto>("order", { id: orderId });
 }
@@ -179,7 +179,7 @@ export async function openDispute(
   const draft = await buyer.post<DisputeDraftDto>("orderDisputes", { id: order.id }, { reason });
   const price = BigInt(order.chain?.priceWei ?? "0");
   await buyer.send(
-    buyer.contract.openDispute(order.orderKey, draft.reasonHash, {
+    buyer.contract.openComplaint(order.orderKey, draft.reasonHash, {
       value: disputeDepositOf(price),
     })
   );
@@ -201,7 +201,7 @@ export async function resolveDispute(
     }
   );
   await arbitrator.send(
-    arbitrator.contract.resolveDispute(
+    arbitrator.contract.arbitratorDecides(
       prepared.orderKey,
       prepared.buyerRefundWei,
       prepared.grantLicence,

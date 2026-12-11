@@ -196,7 +196,7 @@ describe("file access by order state", () => {
     const { order } = await disputedOrder(app, buyer, seller, { arbitrationDuration: HOUR });
     const files = await filesOf(buyer, order.id);
     await app.advanceTime(HOUR + 1);
-    await buyer.send(buyer.contract.claimArbitrationTimeout(order.orderKey));
+    await buyer.send(buyer.contract.refundBuyerAfterArbitratorMissedDeadline(order.orderKey));
     expect((await buyer.get<OrderDto>("order", { id: order.id })).chain?.outcome).toBe(
       "ARBITRATION_TIMEOUT",
     );

@@ -23,7 +23,7 @@ const TRANSITIONS: Transition[] = [
     (fx, o) =>
       fx.marketplace.connect(fx.seller).submitDelivery(o.orderKey, randomHash(), randomHash()),
   ],
-  ["claimNonDelivery", STATE.FUNDED, (fx, o) => fx.marketplace.claimNonDelivery(o.orderKey)],
+  ["claimNonDelivery", STATE.FUNDED, (fx, o) => fx.marketplace.refundBuyerAfterMissedDeadline(o.orderKey)],
   [
     "acceptDelivery",
     STATE.SUBMITTED,
@@ -33,19 +33,19 @@ const TRANSITIONS: Transition[] = [
     "openDispute",
     STATE.SUBMITTED,
     (fx, o) =>
-      fx.marketplace.connect(fx.buyer).openDispute(o.orderKey, randomHash(), { value: 0n }),
+      fx.marketplace.connect(fx.buyer).openComplaint(o.orderKey, randomHash(), { value: 0n }),
   ],
-  ["settleAfterReview", STATE.SUBMITTED, (fx, o) => fx.marketplace.settleAfterReview(o.orderKey)],
+  ["settleAfterReview", STATE.SUBMITTED, (fx, o) => fx.marketplace.autoAcceptAfterReviewDeadline(o.orderKey)],
   [
     "resolveDispute",
     STATE.DISPUTED,
     (fx, o) =>
-      fx.marketplace.connect(o.arbitrator).resolveDispute(o.orderKey, 0n, true, randomHash()),
+      fx.marketplace.connect(o.arbitrator).arbitratorDecides(o.orderKey, 0n, true, randomHash()),
   ],
   [
     "claimArbitrationTimeout",
     STATE.DISPUTED,
-    (fx, o) => fx.marketplace.claimArbitrationTimeout(o.orderKey),
+    (fx, o) => fx.marketplace.refundBuyerAfterArbitratorMissedDeadline(o.orderKey),
   ],
 ];
 

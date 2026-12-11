@@ -116,5 +116,5 @@ export async function sendFund(
 ): Promise<ContractTransactionResponse> {
   return fx.marketplace
     .connect(from)
-    .fundOrder(signed.terms, signed.buyerSignature, signed.sellerSignature, { value });
+    .payIntoEscrowAndStartOrder(signed.terms, signed.buyerSignature, signed.sellerSignature, { value });
 }

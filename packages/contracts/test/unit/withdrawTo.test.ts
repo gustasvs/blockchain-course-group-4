@@ -57,10 +57,10 @@ describe("withdrawTo", function () {
     expect(await fx.marketplace.totalCredits()).to.equal(credit);
   });
 
-  it("rejects a zero recipient with ZeroAddress", async function () {
+  it("rejects a zero recipient with IsEmptyAddress", async function () {
     await expect(
       fx.marketplace.connect(fx.seller).withdrawTo(ZERO_ADDRESS),
-    ).to.be.revertedWithCustomError(fx.marketplace, "ZeroAddress");
+    ).to.be.revertedWithCustomError(fx.marketplace, "IsEmptyAddress");
   });
 
   it("rejects a repeated withdrawal with NothingToWithdraw", async function () {
@@ -99,18 +99,18 @@ describe("withdrawTo", function () {
       earned = await earnAsContract(receiver);
     });
 
-    it("reverts with TransferFailed and keeps the credit", async function () {
+    it("passes on the recipient's own error and keeps the credit", async function () {
       await expect(receiver.withdrawToSelf()).to.be.revertedWithCustomError(
-        fx.marketplace,
-        "TransferFailed",
+        receiver,
+        "EthNotAccepted",
       );
       expect(await fx.marketplace.creditOf(await receiver.getAddress())).to.equal(earned);
     });
 
     it("the kept credit can then be withdrawn to another address", async function () {
       await expect(receiver.withdrawToSelf()).to.be.revertedWithCustomError(
-        fx.marketplace,
-        "TransferFailed",
+        receiver,
+        "EthNotAccepted",
       );
       await expect(receiver.withdrawTo(fx.stranger.address)).to.changeEtherBalances(
         ethers,

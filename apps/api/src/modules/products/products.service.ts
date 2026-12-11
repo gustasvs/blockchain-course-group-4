@@ -3,7 +3,7 @@ import {
   buildArtifactManifest,
   buildProductMetadata,
   CHECK_MESSAGES,
-  computeProductKey,
+  calculateProductKey,
   NON_EXCLUSIVE_TEMPLATE,
   sha256ToBytes32,
   ZERO_HASH,
@@ -126,7 +126,7 @@ export async function createProduct(
     finalFileId,
     previewFileId,
     chainProductId,
-    productKey: computeProductKey(ctx.manifest.deploymentId, auth.wallet, chainProductId),
+    productKey: calculateProductKey(auth.wallet, chainProductId),
   });
   return { id };
 }

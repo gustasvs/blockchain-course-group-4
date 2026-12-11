@@ -46,8 +46,8 @@ describe("acceptDelivery", function () {
       expect(changes).to.deep.equal([0n, sellerCredit, fee, 0n]);
       expect(fee).to.equal(price / 100n);
       expect((await fx.marketplace.getOrder(order.orderKey)).state).to.equal(STATE.SETTLED);
-      expect(await fx.marketplace.totalEscrowLocked()).to.equal(0n);
-      expect(await fx.marketplace.hasOrderLicence(order.orderKey, fx.stranger.address)).to.equal(
+      expect(await fx.marketplace.totalLockedAmount()).to.equal(0n);
+      expect(await fx.marketplace.walletHasLicenceForOrder(order.orderKey, fx.stranger.address)).to.equal(
         false,
       );
     });

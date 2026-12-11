@@ -145,7 +145,7 @@ describe("dispute settlement and money", () => {
     );
     expectError(await addEvidence(buyer, draft.disputeId, "Late evidence"), 409);
     // Anyone may claim the timeout; the seller does it here.
-    await seller.send(seller.contract.claimArbitrationTimeout(order.orderKey));
+    await seller.send(seller.contract.refundBuyerAfterArbitratorMissedDeadline(order.orderKey));
     const settled = await buyer.get<OrderDto>("order", { id: order.id });
     expect(settled.chain?.outcome).toBe("ARBITRATION_TIMEOUT");
     expect(settled.chain?.licenceGranted).toBe(false);
@@ -170,7 +170,7 @@ describe("dispute settlement and money", () => {
     expect((await buyer.get<OrderDto>("order", { id: undelivered.id })).allowedActions).toContain(
       "CLAIM_NON_DELIVERY",
     );
-    await buyer.send(buyer.contract.claimNonDelivery(undelivered.orderKey));
+    await buyer.send(buyer.contract.refundBuyerAfterMissedDeadline(undelivered.orderKey));
     const refunded = await buyer.get<OrderDto>("order", { id: undelivered.id });
     expect(refunded.chain?.outcome).toBe("NON_DELIVERY_REFUND");
     expect((await expectBalanceMatchesChain(buyer)).creditWei).toBe(PRICE.toString());
@@ -187,7 +187,7 @@ describe("dispute settlement and money", () => {
       }),
       409,
     );
-    await seller.send(seller.contract.settleAfterReview(order.orderKey));
+    await seller.send(seller.contract.autoAcceptAfterReviewDeadline(order.orderKey));
     const settled = await buyer.get<OrderDto>("order", { id: order.id });
     expect(settled.chain?.outcome).toBe("REVIEW_TIMEOUT");
     expect(settled.chain?.licenceGranted).toBe(true);
@@ -298,7 +298,7 @@ describe("dispute drafts, visibility, and evidence", () => {
     expectNoneOf(sellerOrder, [reason, draft.disputeId]);
 
     await buyer.send(
-      buyer.contract.openDispute(order.orderKey, draft.reasonHash, {
+      buyer.contract.openComplaint(order.orderKey, draft.reasonHash, {
         value: disputeDepositOf(BigInt(order.chain?.priceWei ?? "0")),
       }),
     );
@@ -344,7 +344,7 @@ describe("dispute drafts, visibility, and evidence", () => {
     );
     // The other arbitrator's on-chain call is refused too, so nothing settles.
     await expect(
-      otherArbitrator.contract.resolveDispute(order.orderKey, 0n, true, draft.reasonHash),
+      otherArbitrator.contract.arbitratorDecides(order.orderKey, 0n, true, draft.reasonHash),
     ).rejects.toThrow();
   });
 

@@ -1,4 +1,4 @@
-export { describeRevert, readContract, writeContract } from "./contract";
+export { describeRevert, readContract, revertErrorName, writeContract } from "./contract";
 export type { Marketplace } from "./contract";
 export { pendingTransactions, forgetPending, resumePending } from "./pending-store";
 export type { PendingTransaction } from "./pending-store";

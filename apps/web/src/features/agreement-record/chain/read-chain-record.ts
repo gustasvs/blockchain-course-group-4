@@ -45,7 +45,7 @@ export async function readChainRecord(
   const [block, raw, digest, config, invalidated] = await Promise.all([
     provider.getBlockNumber(),
     contract.getOrder(orderKey),
-    contract.orderTermsDigest(terms),
+    contract.calculateOrderTermsHashForSigning(terms),
     contract.getConfig(),
     contract.isInvalidated(orderKey),
   ]);

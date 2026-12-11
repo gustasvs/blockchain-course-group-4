@@ -19,8 +19,8 @@ export function fundOrderTx(
   return {
     label: "Fund the order",
     expectedWallet: wallet,
-    simulate: (contract) => contract.fundOrder.staticCall(terms, buyerSignature, sellerSignature, { value }),
-    send: (contract) => contract.fundOrder(terms, buyerSignature, sellerSignature, { value }),
+    simulate: (contract) => contract.payIntoEscrowAndStartOrder.staticCall(terms, buyerSignature, sellerSignature, { value }),
+    send: (contract) => contract.payIntoEscrowAndStartOrder(terms, buyerSignature, sellerSignature, { value }),
   };
 }
 
@@ -29,8 +29,8 @@ export function invalidateOrderTx(order: OrderDto, wallet: string | null): Trans
   return {
     label: "Cancel the offer on-chain",
     expectedWallet: wallet,
-    simulate: (contract) => contract.invalidateOrder.staticCall(...args),
-    send: (contract) => contract.invalidateOrder(...args),
+    simulate: (contract) => contract.cancelUnpaidOffer.staticCall(...args),
+    send: (contract) => contract.cancelUnpaidOffer(...args),
   };
 }
 
@@ -61,8 +61,8 @@ export function claimNonDeliveryTx(order: OrderDto, wallet: string | null): Tran
   return {
     label: "Claim the non-delivery refund",
     expectedWallet: wallet,
-    simulate: (contract) => contract.claimNonDelivery.staticCall(order.orderKey),
-    send: (contract) => contract.claimNonDelivery(order.orderKey),
+    simulate: (contract) => contract.refundBuyerAfterMissedDeadline.staticCall(order.orderKey),
+    send: (contract) => contract.refundBuyerAfterMissedDeadline(order.orderKey),
   };
 }
 
@@ -70,7 +70,7 @@ export function settleAfterReviewTx(order: OrderDto, wallet: string | null): Tra
   return {
     label: "Settle after the review deadline",
     expectedWallet: wallet,
-    simulate: (contract) => contract.settleAfterReview.staticCall(order.orderKey),
-    send: (contract) => contract.settleAfterReview(order.orderKey),
+    simulate: (contract) => contract.autoAcceptAfterReviewDeadline.staticCall(order.orderKey),
+    send: (contract) => contract.autoAcceptAfterReviewDeadline(order.orderKey),
   };
 }

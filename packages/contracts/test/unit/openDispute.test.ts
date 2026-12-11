@@ -28,7 +28,7 @@ describe("openDispute", function () {
     value: bigint = deposit,
     key: string = order.orderKey,
   ) {
-    return fx.marketplace.connect(fx[role]).openDispute(key, order.reasonHash, { value });
+    return fx.marketplace.connect(fx[role]).openComplaint(key, order.reasonHash, { value });
   }
 
   it("holds the deposit, starts the arbitration clock, and emits DisputeOpened", async function () {
@@ -60,13 +60,13 @@ describe("openDispute", function () {
     expect(record.disputeDepositWei).to.equal(deposit);
     expect(record.arbitrationDeadline).to.equal(openedAt + order.terms.arbitrationDuration);
     expect(await fx.marketplace.totalDepositsHeld()).to.equal(deposit);
-    expect(await fx.marketplace.totalEscrowLocked()).to.equal(order.terms.priceWei);
+    expect(await fx.marketplace.totalLockedAmount()).to.equal(order.terms.priceWei);
     expect(await fx.marketplace.totalCredits()).to.equal(0n);
   });
 
   it("charges floor(price * 50 / 10000) as the deposit", async function () {
     expect(deposit).to.equal(order.terms.priceWei / 200n);
-    expect(await fx.marketplace.disputeDepositFor(order.orderKey)).to.equal(deposit);
+    expect(await fx.marketplace.complaintDepositFor(order.orderKey)).to.equal(deposit);
   });
 
   describe("wrong deposit", function () {
@@ -96,7 +96,7 @@ describe("openDispute", function () {
     for (const [price, expected] of cases) {
       it(`price ${price} wei needs a deposit of exactly ${expected} wei`, async function () {
         const small = await submittedOrder(fx, { priceWei: price });
-        expect(await fx.marketplace.disputeDepositFor(small.orderKey)).to.equal(expected);
+        expect(await fx.marketplace.complaintDepositFor(small.orderKey)).to.equal(expected);
         await expect(disputeAs("buyer", expected + 1n, small.orderKey))
           .to.be.revertedWithCustomError(fx.marketplace, "WrongValue")
           .withArgs(expected, expected + 1n);
@@ -110,8 +110,8 @@ describe("openDispute", function () {
 
   it("rejects a zero reason hash", async function () {
     await expect(
-      fx.marketplace.connect(fx.buyer).openDispute(order.orderKey, ZERO_HASH, { value: deposit }),
-    ).to.be.revertedWithCustomError(fx.marketplace, "ZeroHash");
+      fx.marketplace.connect(fx.buyer).openComplaint(order.orderKey, ZERO_HASH, { value: deposit }),
+    ).to.be.revertedWithCustomError(fx.marketplace, "IsEmptyHash");
   });
 
   for (const role of ["seller", "stranger", "arbitrator2"] as const) {

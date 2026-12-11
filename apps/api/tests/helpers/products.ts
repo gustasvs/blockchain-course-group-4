@@ -91,7 +91,7 @@ export async function publishFinalized(
     await creator.send(creator.contract.publishReadyProduct(finalized.terms));
   else
     await creator.send(
-      creator.contract.publishCommissionProduct(finalized.sourceOrderKey, finalized.terms),
+      creator.contract.publishCommissionedResellableProduct(finalized.sourceOrderKey, finalized.terms),
     );
   return creator.get<ProductDto>("product", { id: productId });
 }

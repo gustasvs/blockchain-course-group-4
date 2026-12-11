@@ -86,9 +86,9 @@ describe("indexing what happens outside the application", () => {
     const buyerSignature = await buyer.wallet.signTypedData(domain, ORDER_TERMS_TYPES, terms);
     const sellerSignature = await seller.wallet.signTypedData(domain, ORDER_TERMS_TYPES, terms);
     await buyer.send(
-      buyer.contract.fundOrder(terms, buyerSignature, sellerSignature, { value: priceWei }),
+      buyer.contract.payIntoEscrowAndStartOrder(terms, buyerSignature, sellerSignature, { value: priceWei }),
     );
-    const orderKey = await buyer.contract.computeOrderKey(
+    const orderKey = await buyer.contract.buildOrderKeyFromParticipants(
       terms.buyer,
       terms.seller,
       terms.requestId,
@@ -123,7 +123,7 @@ describe("indexing what happens outside the application", () => {
 
     // A dispute with a reason the API never saw: the case exists, the reason is unknown.
     await buyer.send(
-      buyer.contract.openDispute(orderKey, randomHash(), { value: disputeDepositOf(price) }),
+      buyer.contract.openComplaint(orderKey, randomHash(), { value: disputeDepositOf(price) }),
     );
     const disputes = await arbitrator.get<{ items: DisputeDto[] }>(
       "disputes",
@@ -146,7 +146,7 @@ describe("indexing what happens outside the application", () => {
       },
     );
     await arbitrator.send(
-      arbitrator.contract.resolveDispute(orderKey, price / 2n, false, prepared.resolutionHash),
+      arbitrator.contract.arbitratorDecides(orderKey, price / 2n, false, prepared.resolutionHash),
     );
     const settled = await buyer.get<OrderDto>("order", { id: order.id });
     expect(settled.chain?.outcome).toBe("ARBITRATED");
@@ -163,7 +163,7 @@ describe("indexing what happens outside the application", () => {
     );
     const otherHash = randomHash();
     await buyer.send(
-      buyer.contract.openDispute(order.orderKey, otherHash, {
+      buyer.contract.openComplaint(order.orderKey, otherHash, {
         value: disputeDepositOf(BigInt(order.chain?.priceWei ?? "0")),
       }),
     );

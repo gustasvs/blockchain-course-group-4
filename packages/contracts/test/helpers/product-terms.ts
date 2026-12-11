@@ -1,4 +1,4 @@
-import { NON_EXCLUSIVE_TEMPLATE, ZERO_HASH, computeProductKey } from "@group4/shared";
+import { NON_EXCLUSIVE_TEMPLATE, ZERO_HASH, calculateProductKey } from "@group4/shared";
 import { randomHash } from "./constants.ts";
 import type { Fixture } from "./fixture.ts";
 import type { OrderHandle } from "./order-states.ts";
@@ -37,7 +37,7 @@ export function buildProductTerms(
   };
 }
 
-/** Product terms that carry a settled order's delivery, for publishCommissionProduct. */
+/** Product terms that carry a settled order's delivery, for publishCommissionedResellableProduct. */
 export function commissionProductTerms(
   order: OrderHandle,
   overrides: Partial<ProductTerms> = {},
@@ -51,7 +51,7 @@ export function commissionProductTerms(
 }
 
 export function productKeyOf(fx: Fixture, terms: ProductTerms): string {
-  return computeProductKey(fx.deploymentId, terms.creator, terms.productId);
+  return calculateProductKey(terms.creator, terms.productId);
 }
 
 /** The seller publishes a ready-made product and returns its terms and key. */

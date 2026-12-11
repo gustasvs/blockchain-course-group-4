@@ -27,7 +27,7 @@ describe("settleAfterReview", function () {
   for (const { label, offset } of BOUNDARY) {
     it(`${offset > 0n ? "allows" : "rejects"} settlement at ${label}`, async function () {
       await atTimestamp((await reviewDeadlineOf(order.orderKey)) + offset);
-      const tx = fx.marketplace.connect(fx.stranger).settleAfterReview(order.orderKey);
+      const tx = fx.marketplace.connect(fx.stranger).autoAcceptAfterReviewDeadline(order.orderKey);
       if (offset > 0n) {
         await expect(tx).not.to.revert(ethers);
       } else {
@@ -46,33 +46,33 @@ describe("settleAfterReview", function () {
       await expectSettlement(
         fx,
         order,
-        fx.marketplace.connect(fx.stranger).settleAfterReview(order.orderKey),
+        fx.marketplace.connect(fx.stranger).autoAcceptAfterReviewDeadline(order.orderKey),
         { outcome: OUTCOME.REVIEW_TIMEOUT, buyerRefundWei: 0n, licenceGranted: true, settledAt },
       );
     });
     expect(changes).to.deep.equal([0n, sellerCredit, fee, 0n]);
-    expect(await fx.marketplace.totalEscrowLocked()).to.equal(0n);
+    expect(await fx.marketplace.totalLockedAmount()).to.equal(0n);
   });
 
   it("rejects a disputed order even after the review deadline", async function () {
     const disputed = await disputedOrder(fx);
     await atTimestamp((await reviewDeadlineOf(disputed.orderKey)) + 1n);
-    await expect(fx.marketplace.settleAfterReview(disputed.orderKey))
+    await expect(fx.marketplace.autoAcceptAfterReviewDeadline(disputed.orderKey))
       .to.be.revertedWithCustomError(fx.marketplace, "WrongOrderState")
       .withArgs(STATE.SUBMITTED, STATE.DISPUTED);
   });
 
   it("rejects an undelivered order, an unfunded key, and a second settlement", async function () {
     const funded = await fundedOrder(fx);
-    await expect(fx.marketplace.settleAfterReview(funded.orderKey))
+    await expect(fx.marketplace.autoAcceptAfterReviewDeadline(funded.orderKey))
       .to.be.revertedWithCustomError(fx.marketplace, "WrongOrderState")
       .withArgs(STATE.SUBMITTED, STATE.FUNDED);
-    await expect(fx.marketplace.settleAfterReview(randomHash()))
+    await expect(fx.marketplace.autoAcceptAfterReviewDeadline(randomHash()))
       .to.be.revertedWithCustomError(fx.marketplace, "WrongOrderState")
       .withArgs(STATE.SUBMITTED, STATE.NONE);
     await atTimestamp((await reviewDeadlineOf(order.orderKey)) + 1n);
-    await fx.marketplace.settleAfterReview(order.orderKey);
-    await expect(fx.marketplace.settleAfterReview(order.orderKey))
+    await fx.marketplace.autoAcceptAfterReviewDeadline(order.orderKey);
+    await expect(fx.marketplace.autoAcceptAfterReviewDeadline(order.orderKey))
       .to.be.revertedWithCustomError(fx.marketplace, "WrongOrderState")
       .withArgs(STATE.SUBMITTED, STATE.SETTLED);
   });
@@ -83,7 +83,7 @@ describe("settleAfterReview", function () {
       fx.marketplace.connect(fx.buyer).acceptDelivery(order.orderKey),
     ).to.be.revertedWithCustomError(fx.marketplace, "DeadlinePassed");
     await expect(
-      fx.marketplace.connect(fx.buyer).openDispute(order.orderKey, randomHash(), { value: 50n }),
+      fx.marketplace.connect(fx.buyer).openComplaint(order.orderKey, randomHash(), { value: 50n }),
     ).to.be.revertedWithCustomError(fx.marketplace, "DeadlinePassed");
   });
 });

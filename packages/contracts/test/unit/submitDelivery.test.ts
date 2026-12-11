@@ -45,7 +45,7 @@ describe("submitDelivery", function () {
     expect(after.manifestHash).to.equal(order.manifestHash);
     expect(after.reviewDeadline).to.equal(submittedAt + order.terms.reviewDuration);
     expect(await fx.marketplace.totalCredits()).to.equal(0n);
-    expect(await fx.marketplace.totalEscrowLocked()).to.equal(order.terms.priceWei);
+    expect(await fx.marketplace.totalLockedAmount()).to.equal(order.terms.priceWei);
   });
 
   for (const role of ["buyer", "stranger", "admin", "arbitrator2"] as const) {
@@ -58,10 +58,10 @@ describe("submitDelivery", function () {
     const seller = fx.marketplace.connect(fx.seller);
     await expect(
       seller.submitDelivery(order.orderKey, ZERO_HASH, order.manifestHash),
-    ).to.be.revertedWithCustomError(fx.marketplace, "ZeroHash");
+    ).to.be.revertedWithCustomError(fx.marketplace, "IsEmptyHash");
     await expect(
       seller.submitDelivery(order.orderKey, order.contentHash, ZERO_HASH),
-    ).to.be.revertedWithCustomError(fx.marketplace, "ZeroHash");
+    ).to.be.revertedWithCustomError(fx.marketplace, "IsEmptyHash");
   });
 
   it("rejects an unfunded key", async function () {

@@ -24,8 +24,8 @@ export function computeOrderKey(
   );
 }
 
-export function computeProductKey(deploymentId: string, creator: string, productId: string): string {
-  return keccak256(coder.encode(["bytes32", "address", "bytes32"], [deploymentId, creator, productId]));
+export function calculateProductKey(creator: string, productId: string): string {
+  return keccak256(coder.encode(["address", "bytes32"], [creator, productId]));
 }
 
 // buyer hash first, then seller

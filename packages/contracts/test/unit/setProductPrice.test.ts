@@ -38,7 +38,7 @@ describe("setProductPrice", function () {
       value: terms.priceWei,
     });
     await fx.marketplace.connect(fx.seller).setProductPrice(productKey, 1n);
-    expect(await fx.marketplace.hasProductLicence(productKey, fx.buyer.address)).to.equal(true);
+    expect(await fx.marketplace.walletHasLicenceForProduct(productKey, fx.buyer.address)).to.equal(true);
   });
 
   for (const role of ["buyer", "stranger", "admin"] as const) {

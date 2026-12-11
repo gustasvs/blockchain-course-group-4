@@ -22,7 +22,7 @@ describe("claimNonDelivery", function () {
   for (const { label, offset } of BOUNDARY) {
     it(`${offset > 0n ? "allows" : "rejects"} the claim at ${label}`, async function () {
       await atTimestamp((await deliveryDeadline()) + offset);
-      const claim = fx.marketplace.connect(fx.stranger).claimNonDelivery(order.orderKey);
+      const claim = fx.marketplace.connect(fx.stranger).refundBuyerAfterMissedDeadline(order.orderKey);
       if (offset > 0n) {
         await expect(claim).not.to.revert(ethers);
       } else {
@@ -37,7 +37,7 @@ describe("claimNonDelivery", function () {
     const accounts = [fx.buyer.address, fx.seller.address, fx.admin.address, fx.stranger.address];
     const changes = await creditChanges(fx, accounts, async () => {
       await atTimestamp(settledAt);
-      const tx = fx.marketplace.connect(fx.stranger).claimNonDelivery(order.orderKey);
+      const tx = fx.marketplace.connect(fx.stranger).refundBuyerAfterMissedDeadline(order.orderKey);
       await expect(tx).not.to.emit(fx.marketplace, "LicenceGranted");
       await expect(tx)
         .to.emit(fx.marketplace, "OrderSettled")
@@ -62,14 +62,14 @@ describe("claimNonDelivery", function () {
     expect(record.buyerRefundWei).to.equal(price);
     expect(record.licenceGranted).to.equal(false);
     expect(record.settledAt).to.equal(settledAt);
-    expect(await fx.marketplace.hasOrderLicence(order.orderKey, fx.buyer.address)).to.equal(false);
-    expect(await fx.marketplace.totalEscrowLocked()).to.equal(0n);
+    expect(await fx.marketplace.walletHasLicenceForOrder(order.orderKey, fx.buyer.address)).to.equal(false);
+    expect(await fx.marketplace.totalLockedAmount()).to.equal(0n);
     expect(await fx.marketplace.totalCredits()).to.equal(price);
   });
 
   it("the buyer can be the caller too", async function () {
     await atTimestamp((await deliveryDeadline()) + 1n);
-    await expect(fx.marketplace.connect(fx.buyer).claimNonDelivery(order.orderKey)).not.to.revert(
+    await expect(fx.marketplace.connect(fx.buyer).refundBuyerAfterMissedDeadline(order.orderKey)).not.to.revert(
       ethers,
     );
   });
@@ -78,22 +78,22 @@ describe("claimNonDelivery", function () {
     const submitted = await submittedOrder(fx);
     const record = await fx.marketplace.getOrder(submitted.orderKey);
     await atTimestamp(record.deliveryDeadline + 1n);
-    await expect(fx.marketplace.claimNonDelivery(submitted.orderKey))
+    await expect(fx.marketplace.refundBuyerAfterMissedDeadline(submitted.orderKey))
       .to.be.revertedWithCustomError(fx.marketplace, "WrongOrderState")
       .withArgs(STATE.FUNDED, STATE.SUBMITTED);
   });
 
   it("rejects a second claim with WrongOrderState", async function () {
     await atTimestamp((await deliveryDeadline()) + 1n);
-    await fx.marketplace.claimNonDelivery(order.orderKey);
-    await expect(fx.marketplace.claimNonDelivery(order.orderKey))
+    await fx.marketplace.refundBuyerAfterMissedDeadline(order.orderKey);
+    await expect(fx.marketplace.refundBuyerAfterMissedDeadline(order.orderKey))
       .to.be.revertedWithCustomError(fx.marketplace, "WrongOrderState")
       .withArgs(STATE.FUNDED, STATE.SETTLED);
     expect(await fx.marketplace.creditOf(fx.buyer.address)).to.equal(order.terms.priceWei);
   });
 
   it("rejects an unfunded key", async function () {
-    await expect(fx.marketplace.claimNonDelivery(randomHash()))
+    await expect(fx.marketplace.refundBuyerAfterMissedDeadline(randomHash()))
       .to.be.revertedWithCustomError(fx.marketplace, "WrongOrderState")
       .withArgs(STATE.FUNDED, STATE.NONE);
   });

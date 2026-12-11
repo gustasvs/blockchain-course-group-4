@@ -135,23 +135,23 @@ async function orderAction(run: Run): Promise<void> {
     case "dispute": {
       const deposit = disputeDepositOf(order.priceWei) + (rng.chance(0.1) ? 1n : 0n);
       return attempt(run, action, () =>
-        m.connect(mostly(run, buyer)).openDispute(key, randomHash(), { value: deposit }),
+        m.connect(mostly(run, buyer)).openComplaint(key, randomHash(), { value: deposit }),
       );
     }
     case "settleAfterReview":
-      return attempt(run, action, () => m.connect(rng.pick(fx.actors)).settleAfterReview(key));
+      return attempt(run, action, () => m.connect(rng.pick(fx.actors)).autoAcceptAfterReviewDeadline(key));
     case "claimNonDelivery":
-      return attempt(run, action, () => m.connect(rng.pick(fx.actors)).claimNonDelivery(key));
+      return attempt(run, action, () => m.connect(rng.pick(fx.actors)).refundBuyerAfterMissedDeadline(key));
     case "resolve": {
       const price = order.priceWei;
       const refund = rng.pick([0n, price, price / 2n, rng.bigint(price + 1n), price + 1n]);
       return attempt(run, action, () =>
-        m.connect(mostly(run, named)).resolveDispute(key, refund, rng.chance(0.5), randomHash()),
+        m.connect(mostly(run, named)).arbitratorDecides(key, refund, rng.chance(0.5), randomHash()),
       );
     }
     case "claimArbitrationTimeout":
       return attempt(run, action, () =>
-        m.connect(rng.pick(fx.actors)).claimArbitrationTimeout(key),
+        m.connect(rng.pick(fx.actors)).refundBuyerAfterArbitratorMissedDeadline(key),
       );
     case "publishCommission": {
       const terms = buildProductTerms(order.seller, {
@@ -160,7 +160,7 @@ async function orderAction(run: Run): Promise<void> {
         sourceOrderKey: key,
       });
       return attempt(run, action, () =>
-        m.connect(mostly(run, seller)).publishCommissionProduct(key, terms),
+        m.connect(mostly(run, seller)).publishCommissionedResellableProduct(key, terms),
       );
     }
     case "invalidate": {
@@ -168,7 +168,7 @@ async function orderAction(run: Run): Promise<void> {
       return attempt(run, action, () =>
         m
           .connect(partyOf(fx, offer.terms.seller))
-          .invalidateOrder(offer.terms.requestId, offer.terms.buyer, offer.terms.seller),
+          .cancelUnpaidOffer(offer.terms.requestId, offer.terms.buyer, offer.terms.seller),
       );
     }
   }

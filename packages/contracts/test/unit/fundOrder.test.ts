@@ -72,7 +72,7 @@ describe("fundOrder", function () {
     expect(order.deliveryDeadline).to.equal(fundedAt + terms.deliveryDuration);
     expect(order.reviewDuration).to.equal(terms.reviewDuration);
     expect(order.arbitrationDuration).to.equal(terms.arbitrationDuration);
-    expect(await fx.marketplace.totalEscrowLocked()).to.equal(terms.priceWei);
+    expect(await fx.marketplace.totalLockedAmount()).to.equal(terms.priceWei);
     expect(await fx.marketplace.totalCredits()).to.equal(0n);
   });
 
@@ -150,13 +150,13 @@ describe("fundOrder", function () {
         () => ({ licenceTemplateHash: NON_EXCLUSIVE_TEMPLATE.hash }),
         "LicenceTemplateMismatch",
       ],
-      ["a zero request id", () => ({ requestId: ZERO_HASH }), "ZeroHash"],
-      ["a zero brief hash", () => ({ briefHash: ZERO_HASH }), "ZeroHash"],
-      ["a zero party-details hash", () => ({ partyDetailsHash: ZERO_HASH }), "ZeroHash"],
+      ["a zero request id", () => ({ requestId: ZERO_HASH }), "IsEmptyHash"],
+      ["a zero brief hash", () => ({ briefHash: ZERO_HASH }), "IsEmptyHash"],
+      ["a zero party-details hash", () => ({ partyDetailsHash: ZERO_HASH }), "IsEmptyHash"],
       ["a zero price", () => ({ priceWei: 0n }), "InvalidPrice"],
       ["a price above uint128", () => ({ priceWei: MAX_UINT128 + 1n }), "InvalidPrice"],
       ["buyer equal to seller", (f) => ({ seller: f.buyer.address }), "InvalidParties"],
-      ["a zero seller", () => ({ seller: ZERO_ADDRESS }), "InvalidParties"],
+      ["a zero seller", () => ({ seller: ZERO_ADDRESS }), "IsEmptyAddress"],
       ["delivery below minimum", () => ({ deliveryDuration: MIN - 1n }), "DurationOutOfRange"],
       [
         "delivery above maximum",
@@ -260,7 +260,7 @@ describe("fundOrder", function () {
       const signed = await signByParties(fx, terms);
       await fx.marketplace
         .connect(fx.seller)
-        .invalidateOrder(terms.requestId, terms.buyer, terms.seller);
+        .cancelUnpaidOffer(terms.requestId, terms.buyer, terms.seller);
       await expect(sendFund(fx, signed)).to.be.revertedWithCustomError(
         fx.marketplace,
         "OrderIsInvalidated",

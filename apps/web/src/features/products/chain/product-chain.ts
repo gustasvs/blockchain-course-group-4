@@ -1,6 +1,5 @@
-import { ZeroAddress } from "ethers";
 import type { FinalizeProductDto } from "@group4/shared";
-import { readContract } from "@/shared/chain";
+import { readContract, revertErrorName } from "@/shared/chain";
 import type { TransactionRequest } from "@/shared/chain";
 
 // page adds label and wallet
@@ -14,8 +13,13 @@ export interface LiveProduct {
 
 // null when not published on-chain
 export async function readLiveProduct(productKey: string): Promise<LiveProduct | null> {
-  const product = await readContract().getProduct(productKey);
-  if (product.creator === ZeroAddress) return null;
+  let product;
+  try {
+    product = await readContract().getProduct(productKey);
+  } catch (error) {
+    if (revertErrorName(error) === "ProductNotFound") return null;
+    throw error;
+  }
   return {
     creator: product.creator.toLowerCase(),
     active: product.active,
@@ -24,7 +28,7 @@ export async function readLiveProduct(productKey: string): Promise<LiveProduct |
 }
 
 export async function readHasLicence(productKey: string, wallet: string): Promise<boolean> {
-  return readContract().hasProductLicence(productKey, wallet);
+  return readContract().walletHasLicenceForProduct(productKey, wallet);
 }
 
 // changed price reverts with PriceMismatch
@@ -45,8 +49,8 @@ export function publishProductCall(finalized: FinalizeProductDto): ContractCall 
     };
   }
   return {
-    simulate: (contract) => contract.publishCommissionProduct.staticCall(sourceOrderKey, terms),
-    send: (contract) => contract.publishCommissionProduct(sourceOrderKey, terms),
+    simulate: (contract) => contract.publishCommissionedResellableProduct.staticCall(sourceOrderKey, terms),
+    send: (contract) => contract.publishCommissionedResellableProduct(sourceOrderKey, terms),
   };
 }
 

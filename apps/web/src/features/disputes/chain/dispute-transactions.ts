@@ -9,8 +9,8 @@ export function openDisputeTransaction(
   return {
     label: "Open the dispute",
     expectedWallet,
-    simulate: (contract) => contract.openDispute.staticCall(orderKey, reasonHash, { value: depositWei }),
-    send: (contract) => contract.openDispute(orderKey, reasonHash, { value: depositWei }),
+    simulate: (contract) => contract.openComplaint.staticCall(orderKey, reasonHash, { value: depositWei }),
+    send: (contract) => contract.openComplaint(orderKey, reasonHash, { value: depositWei }),
   };
 }
 
@@ -25,8 +25,8 @@ export function resolveDisputeTransaction(
     label: "Resolve the dispute",
     expectedWallet,
     simulate: (contract) =>
-      contract.resolveDispute.staticCall(orderKey, buyerRefundWei, grantLicence, resolutionHash),
-    send: (contract) => contract.resolveDispute(orderKey, buyerRefundWei, grantLicence, resolutionHash),
+      contract.arbitratorDecides.staticCall(orderKey, buyerRefundWei, grantLicence, resolutionHash),
+    send: (contract) => contract.arbitratorDecides(orderKey, buyerRefundWei, grantLicence, resolutionHash),
   };
 }
 
@@ -37,7 +37,7 @@ export function claimArbitrationTimeoutTransaction(
   return {
     label: "Claim the arbitration timeout",
     expectedWallet,
-    simulate: (contract) => contract.claimArbitrationTimeout.staticCall(orderKey),
-    send: (contract) => contract.claimArbitrationTimeout(orderKey),
+    simulate: (contract) => contract.refundBuyerAfterArbitratorMissedDeadline.staticCall(orderKey),
+    send: (contract) => contract.refundBuyerAfterArbitratorMissedDeadline(orderKey),
   };
 }

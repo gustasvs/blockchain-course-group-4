@@ -1,4 +1,4 @@
-import { computeProductKey, hashCanonicalText, NON_EXCLUSIVE_TEMPLATE } from "@group4/shared";
+import { calculateProductKey, hashCanonicalText, NON_EXCLUSIVE_TEMPLATE } from "@group4/shared";
 import type { FinalizeProductDto, ProductDto, ProductSourceType } from "@group4/shared";
 
 export type ProductState = "DRAFT" | "HIDDEN" | "ACTIVE" | "INACTIVE";
@@ -34,7 +34,7 @@ export function checkFinalizedTerms(
     problems.push("The metadata hash does not match the stored metadata.");
   if (hashCanonicalText(finalized.manifestCanonical) !== terms.manifestHash)
     problems.push("The manifest hash does not match the stored manifest.");
-  if (computeProductKey(deploymentId, terms.creator, terms.productId) !== finalized.productKey)
+  if (calculateProductKey(terms.creator, terms.productId) !== finalized.productKey)
     problems.push("The product key does not match the terms.");
   if (terms.creator.toLowerCase() !== creator.toLowerCase())
     problems.push("The terms name another creator than your account.");

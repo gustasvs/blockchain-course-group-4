@@ -6,7 +6,7 @@ import {
   NON_EXCLUSIVE_TEMPLATE,
   ZERO_HASH,
   computeOrderKey,
-  computeProductKey,
+  calculateProductKey,
   hashOrderTerms,
 } from "@group4/shared";
 import { ethers } from "../helpers/connection.ts";
@@ -33,24 +33,35 @@ describe("deployment", function () {
     it("rejects a zero deployment id", async function () {
       await expect(deployWith({ deploymentId: ZERO_HASH })).to.be.revertedWithCustomError(
         fx.marketplace,
-        "ZeroHash",
+        "IsEmptyHash",
       );
     });
 
     it("rejects a zero treasury", async function () {
       await expect(deployWith({ treasury: ZERO_ADDRESS })).to.be.revertedWithCustomError(
         fx.marketplace,
-        "ZeroAddress",
+        "IsEmptyAddress",
       );
     });
 
     const invalidConfigs: Record<string, Partial<ReturnType<typeof defaultConfig>>> = {
       "fee of 10000 bps": { feeBps: 10_000 },
       "deposit of 10000 bps": { disputeDepositBps: 10_000 },
-      "zero exclusive template": { exclusiveTemplateHash: ZERO_HASH },
-      "zero non-exclusive template": { nonExclusiveTemplateHash: ZERO_HASH },
       "identical templates": { nonExclusiveTemplateHash: EXCLUSIVE_TEMPLATE.hash },
     };
+    const emptyTemplates: Record<string, Partial<ReturnType<typeof defaultConfig>>> = {
+      "zero exclusive template": { exclusiveTemplateHash: ZERO_HASH },
+      "zero non-exclusive template": { nonExclusiveTemplateHash: ZERO_HASH },
+    };
+    for (const [name, change] of Object.entries(emptyTemplates)) {
+      it(`rejects ${name} with IsEmptyHash`, async function () {
+        await expect(deployWith(change)).to.be.revertedWithCustomError(
+          fx.marketplace,
+          "IsEmptyHash",
+        );
+      });
+    }
+
     for (const [name, change] of Object.entries(invalidConfigs)) {
       it(`rejects ${name} with InvalidConfig`, async function () {
         await expect(deployWith(change)).to.be.revertedWithCustomError(
@@ -86,7 +97,7 @@ describe("deployment", function () {
     it("rejects a zero arbitrator", async function () {
       await expect(deployWith({}, [fx.admin.address, ZERO_ADDRESS])).to.be.revertedWithCustomError(
         fx.marketplace,
-        "ZeroAddress",
+        "IsEmptyAddress",
       );
     });
 
@@ -106,8 +117,8 @@ describe("deployment", function () {
       expect(config.exclusiveTemplateHash).to.equal(EXCLUSIVE_TEMPLATE.hash);
       expect(config.nonExclusiveTemplateHash).to.equal(NON_EXCLUSIVE_TEMPLATE.hash);
       expect(await fx.marketplace.deploymentId()).to.equal(fx.deploymentId);
-      expect(await fx.marketplace.feeBps()).to.equal(BigInt(FEE_BPS));
-      expect(await fx.marketplace.disputeDepositBps()).to.equal(BigInt(DISPUTE_DEPOSIT_BPS));
+      expect(await fx.marketplace.feeBasisPoints()).to.equal(BigInt(FEE_BPS));
+      expect(await fx.marketplace.complaintDepositBasisPoints()).to.equal(BigInt(DISPUTE_DEPOSIT_BPS));
     });
 
     it("lists the approved arbitrators and the reserved accounts", async function () {
@@ -116,19 +127,19 @@ describe("deployment", function () {
         fx.arbitrator2.address,
       ]);
       expect(await fx.marketplace.isApprovedArbitrator(fx.stranger.address)).to.equal(false);
-      expect(await fx.marketplace.isReserved(fx.admin.address)).to.equal(true);
-      expect(await fx.marketplace.isReserved(fx.arbitrator2.address)).to.equal(true);
-      expect(await fx.marketplace.isReserved(fx.buyer.address)).to.equal(false);
+      expect(await fx.marketplace.isTreasuryOrArbitrator(fx.admin.address)).to.equal(true);
+      expect(await fx.marketplace.isTreasuryOrArbitrator(fx.arbitrator2.address)).to.equal(true);
+      expect(await fx.marketplace.isTreasuryOrArbitrator(fx.buyer.address)).to.equal(false);
     });
 
     it("computes order and product keys like the shared helpers", async function () {
       const requestId = randomHash();
       expect(
-        await fx.marketplace.computeOrderKey(fx.buyer.address, fx.seller.address, requestId),
+        await fx.marketplace.buildOrderKeyFromParticipants(fx.buyer.address, fx.seller.address, requestId),
       ).to.equal(computeOrderKey(fx.deploymentId, fx.buyer.address, fx.seller.address, requestId));
       const productId = randomHash();
-      expect(await fx.marketplace.computeProductKey(fx.seller.address, productId)).to.equal(
-        computeProductKey(fx.deploymentId, fx.seller.address, productId),
+      expect(await fx.marketplace.calculateProductKey(fx.seller.address, productId)).to.equal(
+        calculateProductKey(fx.seller.address, productId),
       );
     });
 
@@ -146,7 +157,7 @@ describe("deployment", function () {
         feeBps: Number(terms.feeBps),
         disputeDepositBps: Number(terms.disputeDepositBps),
       };
-      expect(await fx.marketplace.orderTermsDigest(terms)).to.equal(
+      expect(await fx.marketplace.calculateOrderTermsHashForSigning(terms)).to.equal(
         hashOrderTerms(fx.domain, json),
       );
     });
@@ -154,12 +165,15 @@ describe("deployment", function () {
     it("starts with no order, product, licence, credit, or locked funds", async function () {
       const key = randomHash();
       expect((await fx.marketplace.getOrder(key)).state).to.equal(0n);
-      expect((await fx.marketplace.getProduct(key)).creator).to.equal(ZERO_ADDRESS);
+      await expect(fx.marketplace.getProduct(key)).to.be.revertedWithCustomError(
+        fx.marketplace,
+        "ProductNotFound",
+      );
       expect(await fx.marketplace.isInvalidated(key)).to.equal(false);
-      expect(await fx.marketplace.hasOrderLicence(key, fx.buyer.address)).to.equal(false);
-      expect(await fx.marketplace.hasProductLicence(key, fx.buyer.address)).to.equal(false);
+      expect(await fx.marketplace.walletHasLicenceForOrder(key, fx.buyer.address)).to.equal(false);
+      expect(await fx.marketplace.walletHasLicenceForProduct(key, fx.buyer.address)).to.equal(false);
       expect(await fx.marketplace.creditOf(fx.buyer.address)).to.equal(0n);
-      expect(await fx.marketplace.totalEscrowLocked()).to.equal(0n);
+      expect(await fx.marketplace.totalLockedAmount()).to.equal(0n);
       expect(await fx.marketplace.totalDepositsHeld()).to.equal(0n);
       expect(await fx.marketplace.totalCredits()).to.equal(0n);
     });

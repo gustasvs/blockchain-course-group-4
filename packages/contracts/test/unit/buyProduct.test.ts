@@ -54,8 +54,8 @@ describe("buyProduct", function () {
       await expect(tx).to.changeEtherBalances(ethers, [fx.buyer, fx.marketplace], [-price, price]);
     });
     expect(changes).to.deep.equal([0n, price - fee, fee]);
-    expect(await fx.marketplace.hasProductLicence(productKey, fx.buyer.address)).to.equal(true);
-    expect(await fx.marketplace.hasProductLicence(productKey, fx.buyer2.address)).to.equal(false);
+    expect(await fx.marketplace.walletHasLicenceForProduct(productKey, fx.buyer.address)).to.equal(true);
+    expect(await fx.marketplace.walletHasLicenceForProduct(productKey, fx.buyer2.address)).to.equal(false);
   });
 
   for (const [price, fee] of [
@@ -75,14 +75,14 @@ describe("buyProduct", function () {
   it("sells a commissioned product to a new purchaser", async function () {
     const order = await acceptedOrder(fx, { licenceMode: MODE.RESALE_PERMITTED });
     const commissioned = commissionProductTerms(order);
-    await fx.marketplace.connect(fx.seller).publishCommissionProduct(order.orderKey, commissioned);
+    await fx.marketplace.connect(fx.seller).publishCommissionedResellableProduct(order.orderKey, commissioned);
     const key = productKeyOf(fx, commissioned);
     const price = commissioned.priceWei;
     const changes = await creditChanges(fx, [fx.seller.address, fx.admin.address], () =>
       buyAs("buyer2", price, price, key),
     );
     expect(changes).to.deep.equal([price - feeOf(price), feeOf(price)]);
-    expect(await fx.marketplace.hasProductLicence(key, fx.buyer2.address)).to.equal(true);
+    expect(await fx.marketplace.walletHasLicenceForProduct(key, fx.buyer2.address)).to.equal(true);
   });
 
   it("rejects a stale expected price after a price change with PriceMismatch", async function () {
@@ -129,7 +129,7 @@ describe("buyProduct", function () {
     await buyAs("buyer");
     await fx.marketplace.connect(fx.seller).setProductPrice(productKey, terms.priceWei * 2n);
     await fx.marketplace.connect(fx.seller).setProductActive(productKey, false);
-    expect(await fx.marketplace.hasProductLicence(productKey, fx.buyer.address)).to.equal(true);
+    expect(await fx.marketplace.walletHasLicenceForProduct(productKey, fx.buyer.address)).to.equal(true);
 
     const credit = terms.priceWei - feeOf(terms.priceWei);
     await expect(

@@ -64,6 +64,11 @@ const REVERT_TEXT: Readonly<Record<string, string>> = {
   SourceHashMismatch: "The product file is not the file delivered in the source order.",
   ZeroAddress: "An address is missing.",
   ZeroHash: "A required hash is missing.",
+  IsEmptyHash: "A required hash is missing.",
+  IsEmptyAddress: "An address is missing.",
+  IsReserved: "This file belongs to an exclusive order and cannot be sold again.",
+  IsAlreadyPublished: "This file is already published as a product.",
+  IsResellable: "This file was delivered with resale rights and cannot be sold exclusively.",
 };
 
 function revertData(error: unknown): string | null {
@@ -71,6 +76,17 @@ function revertData(error: unknown): string | null {
   if (typeof error === "object" && error !== null && "data" in error && typeof error.data === "string")
     return error.data;
   return null;
+}
+
+// custom error name of a contract revert, or null
+export function revertErrorName(error: unknown): string | null {
+  const data = revertData(error);
+  if (data === null || data === "0x") return null;
+  try {
+    return abi.parseError(data)?.name ?? null;
+  } catch {
+    return null;
+  }
 }
 
 export function describeRevert(error: unknown): string {

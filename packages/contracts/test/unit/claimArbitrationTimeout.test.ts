@@ -23,7 +23,7 @@ describe("claimArbitrationTimeout", function () {
   for (const { label, offset } of BOUNDARY) {
     it(`${offset > 0n ? "allows" : "rejects"} the fallback at ${label}`, async function () {
       await atTimestamp((await arbitrationDeadline()) + offset);
-      const tx = fx.marketplace.connect(fx.stranger).claimArbitrationTimeout(order.orderKey);
+      const tx = fx.marketplace.connect(fx.stranger).refundBuyerAfterArbitratorMissedDeadline(order.orderKey);
       if (offset > 0n) {
         await expect(tx).not.to.revert(ethers);
       } else {
@@ -42,7 +42,7 @@ describe("claimArbitrationTimeout", function () {
       await expectSettlement(
         fx,
         order,
-        fx.marketplace.connect(fx.stranger).claimArbitrationTimeout(order.orderKey),
+        fx.marketplace.connect(fx.stranger).refundBuyerAfterArbitratorMissedDeadline(order.orderKey),
         {
           outcome: OUTCOME.ARBITRATION_TIMEOUT,
           buyerRefundWei: price,
@@ -55,18 +55,18 @@ describe("claimArbitrationTimeout", function () {
     });
     expect(changes).to.deep.equal([price + deposit, 0n, 0n, 0n]);
     expect(await fx.marketplace.totalDepositsHeld()).to.equal(0n);
-    expect(await fx.marketplace.totalEscrowLocked()).to.equal(0n);
+    expect(await fx.marketplace.totalLockedAmount()).to.equal(0n);
   });
 
   it("after the fallback the arbitrator can no longer resolve", async function () {
     await atTimestamp((await arbitrationDeadline()) + 1n);
-    await fx.marketplace.claimArbitrationTimeout(order.orderKey);
+    await fx.marketplace.refundBuyerAfterArbitratorMissedDeadline(order.orderKey);
     await expect(
-      fx.marketplace.connect(fx.arbitrator2).resolveDispute(order.orderKey, 0n, true, randomHash()),
+      fx.marketplace.connect(fx.arbitrator2).arbitratorDecides(order.orderKey, 0n, true, randomHash()),
     )
       .to.be.revertedWithCustomError(fx.marketplace, "WrongOrderState")
       .withArgs(STATE.DISPUTED, STATE.SETTLED);
-    await expect(fx.marketplace.claimArbitrationTimeout(order.orderKey))
+    await expect(fx.marketplace.refundBuyerAfterArbitratorMissedDeadline(order.orderKey))
       .to.be.revertedWithCustomError(fx.marketplace, "WrongOrderState")
       .withArgs(STATE.DISPUTED, STATE.SETTLED);
   });
@@ -74,19 +74,19 @@ describe("claimArbitrationTimeout", function () {
   it("after a timely resolution the fallback reverts", async function () {
     await fx.marketplace
       .connect(fx.arbitrator2)
-      .resolveDispute(order.orderKey, 0n, true, randomHash());
+      .arbitratorDecides(order.orderKey, 0n, true, randomHash());
     await atTimestamp((await arbitrationDeadline()) + 1n);
-    await expect(fx.marketplace.claimArbitrationTimeout(order.orderKey))
+    await expect(fx.marketplace.refundBuyerAfterArbitratorMissedDeadline(order.orderKey))
       .to.be.revertedWithCustomError(fx.marketplace, "WrongOrderState")
       .withArgs(STATE.DISPUTED, STATE.SETTLED);
   });
 
   it("rejects an undisputed order and an unfunded key", async function () {
     const submitted = await submittedOrder(fx);
-    await expect(fx.marketplace.claimArbitrationTimeout(submitted.orderKey))
+    await expect(fx.marketplace.refundBuyerAfterArbitratorMissedDeadline(submitted.orderKey))
       .to.be.revertedWithCustomError(fx.marketplace, "WrongOrderState")
       .withArgs(STATE.DISPUTED, STATE.SUBMITTED);
-    await expect(fx.marketplace.claimArbitrationTimeout(randomHash()))
+    await expect(fx.marketplace.refundBuyerAfterArbitratorMissedDeadline(randomHash()))
       .to.be.revertedWithCustomError(fx.marketplace, "WrongOrderState")
       .withArgs(STATE.DISPUTED, STATE.NONE);
   });

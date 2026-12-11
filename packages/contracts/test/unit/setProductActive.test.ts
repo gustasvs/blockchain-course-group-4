@@ -27,8 +27,8 @@ describe("setProductActive", function () {
       .withArgs(productKey, false);
     expect((await fx.marketplace.getProduct(productKey)).active).to.equal(false);
     await expect(buyAs("buyer2")).to.be.revertedWithCustomError(fx.marketplace, "ProductInactive");
-    expect(await fx.marketplace.hasProductLicence(productKey, fx.buyer.address)).to.equal(true);
-    expect(await fx.marketplace.hasProductLicence(productKey, fx.buyer2.address)).to.equal(false);
+    expect(await fx.marketplace.walletHasLicenceForProduct(productKey, fx.buyer.address)).to.equal(true);
+    expect(await fx.marketplace.walletHasLicenceForProduct(productKey, fx.buyer2.address)).to.equal(false);
   });
 
   it("reactivation allows sales again", async function () {
@@ -37,7 +37,7 @@ describe("setProductActive", function () {
       .to.emit(fx.marketplace, "ProductActiveChanged")
       .withArgs(productKey, true);
     await expect(buyAs("buyer2")).not.to.revert(ethers);
-    expect(await fx.marketplace.hasProductLicence(productKey, fx.buyer2.address)).to.equal(true);
+    expect(await fx.marketplace.walletHasLicenceForProduct(productKey, fx.buyer2.address)).to.equal(true);
   });
 
   it("leaves price, files, and provenance unchanged", async function () {

@@ -23,7 +23,7 @@ import {
 
 const RESALE: Partial<OrderTerms> = { licenceMode: MODE.RESALE_PERMITTED };
 
-describe("publishCommissionProduct", function () {
+describe("publishCommissionedResellableProduct", function () {
   let fx: Fixture;
 
   beforeEach(async function () {
@@ -35,7 +35,7 @@ describe("publishCommissionProduct", function () {
     terms: ProductTerms,
     role: "seller" | "buyer" | "stranger" = "seller",
   ) {
-    return fx.marketplace.connect(fx[role]).publishCommissionProduct(order.orderKey, terms);
+    return fx.marketplace.connect(fx[role]).publishCommissionedResellableProduct(order.orderKey, terms);
   }
 
   const eligible: Record<string, (fx: Fixture) => Promise<OrderHandle>> = {
@@ -112,7 +112,7 @@ describe("publishCommissionProduct", function () {
   it("rejects an unknown order key with NotSeller", async function () {
     const terms = buildProductTerms(fx.seller.address, { sourceOrderKey: randomHash() });
     await expect(
-      fx.marketplace.connect(fx.seller).publishCommissionProduct(terms.sourceOrderKey, terms),
+      fx.marketplace.connect(fx.seller).publishCommissionedResellableProduct(terms.sourceOrderKey, terms),
     ).to.be.revertedWithCustomError(fx.marketplace, "NotSeller");
   });
 
@@ -152,6 +152,6 @@ describe("publishCommissionProduct", function () {
   it("the commissioning buyer keeps the order licence after publication", async function () {
     const order = await acceptedOrder(fx, RESALE);
     await publish(order, commissionProductTerms(order));
-    expect(await fx.marketplace.hasOrderLicence(order.orderKey, fx.buyer.address)).to.equal(true);
+    expect(await fx.marketplace.walletHasLicenceForOrder(order.orderKey, fx.buyer.address)).to.equal(true);
   });
 });

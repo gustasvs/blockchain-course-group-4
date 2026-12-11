@@ -41,7 +41,8 @@ describe("publishReadyProduct", function () {
     expect(product.active).to.equal(true);
     expect(product.priceWei).to.equal(terms.priceWei);
     expect(product.contentHash).to.equal(terms.contentHash);
-    expect(product.previewHash).to.equal(terms.previewHash);
+    // previewHash is kept only in the ProductPublished event, not in storage
+    expect(product.previewHash).to.equal(ZERO_HASH);
     expect(product.manifestHash).to.equal(terms.manifestHash);
     expect(product.metadataHash).to.equal(terms.metadataHash);
     expect(product.sourceOrderKey).to.equal(ZERO_HASH);
@@ -74,10 +75,10 @@ describe("publishReadyProduct", function () {
   }
 
   const invalid: Array<[string, Partial<ProductTerms>, string]> = [
-    ["a zero product id", { productId: ZERO_HASH }, "ZeroHash"],
-    ["a zero content hash", { contentHash: ZERO_HASH }, "ZeroHash"],
-    ["a zero manifest hash", { manifestHash: ZERO_HASH }, "ZeroHash"],
-    ["a zero metadata hash", { metadataHash: ZERO_HASH }, "ZeroHash"],
+    ["a zero product id", { productId: ZERO_HASH }, "IsEmptyHash"],
+    ["a zero content hash", { contentHash: ZERO_HASH }, "IsEmptyHash"],
+    ["a zero manifest hash", { manifestHash: ZERO_HASH }, "IsEmptyHash"],
+    ["a zero metadata hash", { metadataHash: ZERO_HASH }, "IsEmptyHash"],
     [
       "the exclusive template",
       { licenceTemplateHash: EXCLUSIVE_TEMPLATE.hash },
@@ -112,16 +113,15 @@ describe("publishReadyProduct", function () {
     ).not.to.revert(ethers);
   });
 
-  it("documented limitation: accepts the content hash of an exclusive delivery", async function () {
-    // The contract keeps no file-hash registry; the indexer hides and reports this case.
+  it("rejects the content hash of an exclusive delivery with IsReserved", async function () {
+    // ProductRegistry reserves the file hash of an exclusive delivery on-chain.
     const exclusive = await acceptedOrder(fx);
     const terms = buildProductTerms(fx.seller.address, {
       contentHash: exclusive.contentHash,
       manifestHash: exclusive.manifestHash,
     });
-    await expect(publishAs("seller", terms)).not.to.revert(ethers);
-    expect((await fx.marketplace.getProduct(productKeyOf(fx, terms))).contentHash).to.equal(
-      exclusive.contentHash,
-    );
+    await expect(publishAs("seller", terms))
+      .to.be.revertedWithCustomError(fx.marketplace, "IsReserved")
+      .withArgs(exclusive.orderKey);
   });
 });

@@ -112,11 +112,11 @@ export class ChainReader {
   }
 
   hasOrderLicence(orderKey: string, wallet: string): Promise<boolean> {
-    return this.guard(() => this.contract.hasOrderLicence(orderKey, wallet));
+    return this.guard(() => this.contract.walletHasLicenceForOrder(orderKey, wallet));
   }
 
   hasProductLicence(productKey: string, wallet: string): Promise<boolean> {
-    return this.guard(() => this.contract.hasProductLicence(productKey, wallet));
+    return this.guard(() => this.contract.walletHasLicenceForProduct(productKey, wallet));
   }
 
   creditOf(wallet: string): Promise<bigint> {

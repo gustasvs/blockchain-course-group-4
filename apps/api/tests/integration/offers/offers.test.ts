@@ -224,7 +224,7 @@ describe("seller offers and signatures", () => {
     await makeOffer(app, seller, order.id);
     await signOffer(seller, order.id);
     await seller.send(
-      seller.contract.invalidateOrder(order.requestId, order.buyerWallet, order.sellerWallet),
+      seller.contract.cancelUnpaidOffer(order.requestId, order.buyerWallet, order.sellerWallet),
     );
 
     const seen = await buyer.get<OrderDto>("order", { id: order.id });

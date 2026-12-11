@@ -71,7 +71,7 @@ export async function disputedOrder(
   const order = await submittedOrder(fx, overrides);
   await fx.marketplace
     .connect(partyOf(fx, order.terms.buyer))
-    .openDispute(order.orderKey, order.reasonHash, {
+    .openComplaint(order.orderKey, order.reasonHash, {
       value: disputeDepositOf(order.terms.priceWei),
     });
   return order;
@@ -93,7 +93,7 @@ export async function reviewTimeoutOrder(
   const order = await submittedOrder(fx, overrides);
   const record = await fx.marketplace.getOrder(order.orderKey);
   await networkHelpers.time.setNextBlockTimestamp(record.reviewDeadline + 1n);
-  await fx.marketplace.connect(fx.stranger).settleAfterReview(order.orderKey);
+  await fx.marketplace.connect(fx.stranger).autoAcceptAfterReviewDeadline(order.orderKey);
   return order;
 }
 
@@ -104,7 +104,7 @@ export async function nonDeliveryOrder(
   const order = await fundedOrder(fx, overrides);
   const record = await fx.marketplace.getOrder(order.orderKey);
   await networkHelpers.time.setNextBlockTimestamp(record.deliveryDeadline + 1n);
-  await fx.marketplace.connect(fx.stranger).claimNonDelivery(order.orderKey);
+  await fx.marketplace.connect(fx.stranger).refundBuyerAfterMissedDeadline(order.orderKey);
   return order;
 }
 
@@ -117,7 +117,7 @@ export async function arbitratedOrder(
   const order = await disputedOrder(fx, overrides);
   await fx.marketplace
     .connect(order.arbitrator)
-    .resolveDispute(order.orderKey, buyerRefundWei, grantLicence, randomHash());
+    .arbitratorDecides(order.orderKey, buyerRefundWei, grantLicence, randomHash());
   return order;
 }
 
@@ -128,7 +128,7 @@ export async function arbitrationTimeoutOrder(
   const order = await disputedOrder(fx, overrides);
   const record = await fx.marketplace.getOrder(order.orderKey);
   await networkHelpers.time.setNextBlockTimestamp(record.arbitrationDeadline + 1n);
-  await fx.marketplace.connect(fx.stranger).claimArbitrationTimeout(order.orderKey);
+  await fx.marketplace.connect(fx.stranger).refundBuyerAfterArbitratorMissedDeadline(order.orderKey);
   return order;
 }
 

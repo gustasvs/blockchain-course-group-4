@@ -69,7 +69,7 @@ export async function expectSettlement(
   expect(record.licenceGranted).to.equal(expected.licenceGranted);
   expect(record.settledAt).to.equal(expected.settledAt);
   expect(record.resolutionHash).to.equal(expected.resolutionHash ?? ZERO_HASH);
-  expect(await fx.marketplace.hasOrderLicence(order.orderKey, order.terms.buyer)).to.equal(
+  expect(await fx.marketplace.walletHasLicenceForOrder(order.orderKey, order.terms.buyer)).to.equal(
     expected.licenceGranted,
   );
 }

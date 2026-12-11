@@ -18,7 +18,7 @@ describe("invalidateOrder", function () {
       await expect(
         fx.marketplace
           .connect(fx[role])
-          .invalidateOrder(terms.requestId, terms.buyer, terms.seller),
+          .cancelUnpaidOffer(terms.requestId, terms.buyer, terms.seller),
       )
         .to.emit(fx.marketplace, "OrderInvalidated")
         .withArgs(orderKeyOf(terms), terms.requestId, terms.buyer, terms.seller, fx[role].address);
@@ -31,7 +31,7 @@ describe("invalidateOrder", function () {
       await expect(
         fx.marketplace
           .connect(fx[role])
-          .invalidateOrder(terms.requestId, terms.buyer, terms.seller),
+          .cancelUnpaidOffer(terms.requestId, terms.buyer, terms.seller),
       ).to.be.revertedWithCustomError(fx.marketplace, "NotOrderParty");
       expect(await fx.marketplace.isInvalidated(orderKeyOf(terms))).to.equal(false);
     });
@@ -40,9 +40,9 @@ describe("invalidateOrder", function () {
   it("a third party naming itself as a party reaches only a different key", async function () {
     await fx.marketplace
       .connect(fx.stranger)
-      .invalidateOrder(terms.requestId, fx.stranger.address, terms.seller);
+      .cancelUnpaidOffer(terms.requestId, fx.stranger.address, terms.seller);
     expect(await fx.marketplace.isInvalidated(orderKeyOf(terms))).to.equal(false);
-    const strangerKey = await fx.marketplace.computeOrderKey(
+    const strangerKey = await fx.marketplace.buildOrderKeyFromParticipants(
       fx.stranger.address,
       terms.seller,
       terms.requestId,
@@ -53,9 +53,9 @@ describe("invalidateOrder", function () {
   it("is idempotent: a second call succeeds without another event", async function () {
     await fx.marketplace
       .connect(fx.buyer)
-      .invalidateOrder(terms.requestId, terms.buyer, terms.seller);
+      .cancelUnpaidOffer(terms.requestId, terms.buyer, terms.seller);
     await expect(
-      fx.marketplace.connect(fx.seller).invalidateOrder(terms.requestId, terms.buyer, terms.seller),
+      fx.marketplace.connect(fx.seller).cancelUnpaidOffer(terms.requestId, terms.buyer, terms.seller),
     ).not.to.emit(fx.marketplace, "OrderInvalidated");
     expect(await fx.marketplace.isInvalidated(orderKeyOf(terms))).to.equal(true);
   });
@@ -66,7 +66,7 @@ describe("invalidateOrder", function () {
       await expect(
         fx.marketplace
           .connect(party)
-          .invalidateOrder(order.terms.requestId, order.terms.buyer, order.terms.seller),
+          .cancelUnpaidOffer(order.terms.requestId, order.terms.buyer, order.terms.seller),
       ).to.be.revertedWithCustomError(fx.marketplace, "OrderAlreadyFunded");
     }
     expect(await fx.marketplace.isInvalidated(order.orderKey)).to.equal(false);
@@ -74,7 +74,7 @@ describe("invalidateOrder", function () {
 
   it("moves no ETH and creates no credit", async function () {
     await expect(
-      fx.marketplace.connect(fx.buyer).invalidateOrder(terms.requestId, terms.buyer, terms.seller),
+      fx.marketplace.connect(fx.buyer).cancelUnpaidOffer(terms.requestId, terms.buyer, terms.seller),
     ).to.changeEtherBalances(ethers, [fx.marketplace], [0n]);
     expect(await fx.marketplace.totalCredits()).to.equal(0n);
   });

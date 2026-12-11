@@ -84,11 +84,11 @@ describe("fundOrder signatures and replay", function () {
       const signed = await signByParties(fx, await buildOrderTerms(fx));
       await expect(sendFund(fx, { ...signed, buyerSignature: "0x" })).to.be.revertedWithCustomError(
         fx.marketplace,
-        "InvalidBuyerSignature",
+        "ECDSAInvalidSignatureLength",
       );
       await expect(
         sendFund(fx, { ...signed, sellerSignature: signed.sellerSignature.slice(0, 100) }),
-      ).to.be.revertedWithCustomError(fx.marketplace, "InvalidSellerSignature");
+      ).to.be.revertedWithCustomError(fx.marketplace, "ECDSAInvalidSignatureLength");
     });
   });
 

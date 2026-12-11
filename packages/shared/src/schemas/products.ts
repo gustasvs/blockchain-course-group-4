@@ -81,7 +81,7 @@ export interface ProductArtifactsDto {
 export interface FinalizeProductDto {
   productKey: string;
   terms: ProductTermsJson;
-  // first arg of publishCommissionProduct
+  // first arg of publishCommissionedResellableProduct
   sourceOrderKey: string | null;
   metadataCanonical: string;
   manifestCanonical: string;

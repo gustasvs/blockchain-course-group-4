@@ -20,7 +20,7 @@ const FALLBACK =
 
 const VERIFICATION: readonly string[] = [
   "Order key: keccak256(abi.encode(deploymentId, buyer, seller, requestId)). Call computeOrderKey on the contract with these four values and compare.",
-  "Typed data digest: call orderTermsDigest(terms) on the contract with the message printed above, or hash the typed data with any EIP-712 tool. The result must equal the digest printed here.",
+  "Typed data digest: call calculateOrderTermsHashForSigning(terms) on the contract with the message printed above, or hash the typed data with any EIP-712 tool. The result must equal the digest printed here.",
   "Signatures: recover the signer of each signature over the digest (EIP-712, ECDSA). The buyer signature must recover the buyer wallet and the seller signature the seller wallet.",
   "Brief hash: keccak256 of the exact brief document printed above, as UTF-8 bytes, written as 0x plus 64 hex digits. It must equal briefHash in the signed message.",
   "Party details: keccak256 of each party's details document, as UTF-8 bytes, gives that party's details hash. keccak256(abi.encode(buyerDetailsHash, sellerDetailsHash)) must equal partyDetailsHash in the signed message.",

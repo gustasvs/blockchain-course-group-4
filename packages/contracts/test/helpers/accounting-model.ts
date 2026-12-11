@@ -146,7 +146,7 @@ export async function applyBlock(model: Model, blockNumber: number): Promise<voi
 export async function checkInvariants(model: Model, accounts: string[]): Promise<void> {
   const { marketplace, address } = model.fx;
   const balance = await ethers.provider.getBalance(address);
-  const locked = await marketplace.totalEscrowLocked();
+  const locked = await marketplace.totalLockedAmount();
   const deposits = await marketplace.totalDepositsHeld();
   const credits = await marketplace.totalCredits();
 
@@ -169,7 +169,7 @@ export async function checkInvariants(model: Model, accounts: string[]): Promise
     const order = await marketplace.getOrder(orderKey);
     if (order.state === STATE.SETTLED) {
       // Invariant 1: a settled order never changes again. productPublished is the resale
-      // bookkeeping flag, which publishCommissionProduct may set once after settlement.
+      // bookkeeping flag, which publishCommissionedResellableProduct may set once after settlement.
       const serialized = serialize([...order].map((v, i) => (i === PRODUCT_PUBLISHED ? 0 : v)));
       const first = model.settledRecords.get(orderKey);
       if (first === undefined) model.settledRecords.set(orderKey, serialized);
@@ -189,9 +189,9 @@ export async function checkInvariants(model: Model, accounts: string[]): Promise
   // Invariant 5: a granted licence is never erased.
   for (const orderKey of model.orderLicences) {
     const order = await marketplace.getOrder(orderKey);
-    expect(await marketplace.hasOrderLicence(orderKey, order.buyer)).to.equal(true);
+    expect(await marketplace.walletHasLicenceForOrder(orderKey, order.buyer)).to.equal(true);
   }
   for (const { productKey, wallet } of model.productLicences) {
-    expect(await marketplace.hasProductLicence(productKey, wallet)).to.equal(true);
+    expect(await marketplace.walletHasLicenceForProduct(productKey, wallet)).to.equal(true);
   }
 }

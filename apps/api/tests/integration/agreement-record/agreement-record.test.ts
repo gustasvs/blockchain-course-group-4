@@ -160,7 +160,7 @@ describe("the agreement record", () => {
 
     // The typed data, its digest, and both signatures, off-chain and on the contract.
     expect(hashOrderTerms(domain, terms)).toBe(record.typedData.digest);
-    expect(await buyer.contract.orderTermsDigest(terms)).toBe(record.typedData.digest);
+    expect(await buyer.contract.calculateOrderTermsHashForSigning(terms)).toBe(record.typedData.digest);
     expect(recoverOrderTermsSigner(domain, terms, record.signatures.buyer).toLowerCase()).toBe(
       buyer.address,
     );
@@ -180,7 +180,7 @@ describe("the agreement record", () => {
       terms.requestId,
     );
     expect(key).toBe(record.orderKey);
-    expect(await buyer.contract.computeOrderKey(terms.buyer, terms.seller, terms.requestId)).toBe(
+    expect(await buyer.contract.buildOrderKeyFromParticipants(terms.buyer, terms.seller, terms.requestId)).toBe(
       key,
     );
     const onChain = await buyer.contract.getOrder(key);

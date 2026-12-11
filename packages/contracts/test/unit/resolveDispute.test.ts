@@ -41,7 +41,7 @@ describe("resolveDispute", function () {
         await atTimestamp(arbitrationDeadline);
         const tx = fx.marketplace
           .connect(fx.arbitrator2)
-          .resolveDispute(order.orderKey, refund, grant, resolutionHash);
+          .arbitratorDecides(order.orderKey, refund, grant, resolutionHash);
         await expectSettlement(fx, order, tx, {
           outcome: OUTCOME.ARBITRATED,
           buyerRefundWei: refund,
@@ -54,7 +54,7 @@ describe("resolveDispute", function () {
       });
       expect(changes).to.deep.equal([refund, sellerCredit, fee, deposit]);
       expect(await fx.marketplace.totalDepositsHeld()).to.equal(0n);
-      expect(await fx.marketplace.totalEscrowLocked()).to.equal(0n);
+      expect(await fx.marketplace.totalLockedAmount()).to.equal(0n);
       expect((await fx.marketplace.getOrder(order.orderKey)).state).to.equal(STATE.SETTLED);
     });
   }
@@ -64,7 +64,7 @@ describe("resolveDispute", function () {
     const refund = price / 2n;
     const { fee } = split(price, refund);
     const [adminChange] = await creditChanges(fx, [fx.admin.address], () =>
-      fx.marketplace.connect(fx.admin).resolveDispute(order.orderKey, refund, true, randomHash()),
+      fx.marketplace.connect(fx.admin).arbitratorDecides(order.orderKey, refund, true, randomHash()),
     );
     expect(adminChange).to.equal(fee + deposit);
   });
@@ -73,7 +73,7 @@ describe("resolveDispute", function () {
     const order = await disputedOrder(fx, { priceWei: 10_001n });
     const accounts = [fx.buyer, fx.seller, fx.admin, fx.arbitrator2].map((s) => s.address);
     const changes = await creditChanges(fx, accounts, () =>
-      fx.marketplace.connect(fx.arbitrator2).resolveDispute(order.orderKey, 1n, true, randomHash()),
+      fx.marketplace.connect(fx.arbitrator2).arbitratorDecides(order.orderKey, 1n, true, randomHash()),
     );
     expect(changes).to.deep.equal([1n, 9_900n, 100n, 50n]);
   });
@@ -81,7 +81,7 @@ describe("resolveDispute", function () {
   it("a zero deposit is settled without a deposit credit", async function () {
     const order = await disputedOrder(fx, { priceWei: 199n });
     const changes = await creditChanges(fx, [fx.arbitrator2.address, fx.seller.address], () =>
-      fx.marketplace.connect(fx.arbitrator2).resolveDispute(order.orderKey, 0n, true, randomHash()),
+      fx.marketplace.connect(fx.arbitrator2).arbitratorDecides(order.orderKey, 0n, true, randomHash()),
     );
     expect(changes).to.deep.equal([0n, 198n]);
   });
@@ -96,7 +96,7 @@ describe("resolveDispute", function () {
       await expect(
         fx.marketplace
           .connect(fx.arbitrator2)
-          .resolveDispute(order.orderKey, price + 1n, false, randomHash()),
+          .arbitratorDecides(order.orderKey, price + 1n, false, randomHash()),
       ).to.be.revertedWithCustomError(fx.marketplace, "InvalidAllocation");
     });
 
@@ -104,14 +104,14 @@ describe("resolveDispute", function () {
       await expect(
         fx.marketplace
           .connect(fx.arbitrator2)
-          .resolveDispute(order.orderKey, price, true, randomHash()),
+          .arbitratorDecides(order.orderKey, price, true, randomHash()),
       ).to.be.revertedWithCustomError(fx.marketplace, "InvalidAllocation");
     });
 
     it("rejects a zero resolution hash", async function () {
       await expect(
-        fx.marketplace.connect(fx.arbitrator2).resolveDispute(order.orderKey, 0n, true, ZERO_HASH),
-      ).to.be.revertedWithCustomError(fx.marketplace, "ZeroHash");
+        fx.marketplace.connect(fx.arbitrator2).arbitratorDecides(order.orderKey, 0n, true, ZERO_HASH),
+      ).to.be.revertedWithCustomError(fx.marketplace, "IsEmptyHash");
     });
   });
 
@@ -120,7 +120,7 @@ describe("resolveDispute", function () {
       it(`rejects the ${role}, who is not the named arbitrator, with NotArbitrator`, async function () {
         const order = await disputedOrder(fx);
         await expect(
-          fx.marketplace.connect(fx[role]).resolveDispute(order.orderKey, 0n, true, randomHash()),
+          fx.marketplace.connect(fx[role]).arbitratorDecides(order.orderKey, 0n, true, randomHash()),
         ).to.be.revertedWithCustomError(fx.marketplace, "NotArbitrator");
       });
     }
@@ -130,10 +130,10 @@ describe("resolveDispute", function () {
       await expect(
         fx.marketplace
           .connect(fx.arbitrator2)
-          .resolveDispute(order.orderKey, 0n, true, randomHash()),
+          .arbitratorDecides(order.orderKey, 0n, true, randomHash()),
       ).to.be.revertedWithCustomError(fx.marketplace, "NotArbitrator");
       await expect(
-        fx.marketplace.connect(fx.admin).resolveDispute(order.orderKey, 0n, true, randomHash()),
+        fx.marketplace.connect(fx.admin).arbitratorDecides(order.orderKey, 0n, true, randomHash()),
       ).not.to.revert(ethers);
     });
   });
@@ -143,7 +143,7 @@ describe("resolveDispute", function () {
     await expect(
       fx.marketplace
         .connect(fx.arbitrator2)
-        .resolveDispute(submitted.orderKey, 0n, true, randomHash()),
+        .arbitratorDecides(submitted.orderKey, 0n, true, randomHash()),
     )
       .to.be.revertedWithCustomError(fx.marketplace, "WrongOrderState")
       .withArgs(STATE.DISPUTED, STATE.SUBMITTED);
@@ -151,12 +151,12 @@ describe("resolveDispute", function () {
     await expect(
       fx.marketplace
         .connect(fx.arbitrator2)
-        .resolveDispute(settled.orderKey, 0n, true, randomHash()),
+        .arbitratorDecides(settled.orderKey, 0n, true, randomHash()),
     )
       .to.be.revertedWithCustomError(fx.marketplace, "WrongOrderState")
       .withArgs(STATE.DISPUTED, STATE.SETTLED);
     await expect(
-      fx.marketplace.connect(fx.arbitrator2).resolveDispute(randomHash(), 0n, true, randomHash()),
+      fx.marketplace.connect(fx.arbitrator2).arbitratorDecides(randomHash(), 0n, true, randomHash()),
     )
       .to.be.revertedWithCustomError(fx.marketplace, "WrongOrderState")
       .withArgs(STATE.DISPUTED, STATE.NONE);
@@ -166,12 +166,12 @@ describe("resolveDispute", function () {
     const order = await disputedOrder(fx);
     await fx.marketplace
       .connect(fx.arbitrator2)
-      .resolveDispute(order.orderKey, 0n, true, randomHash());
+      .arbitratorDecides(order.orderKey, 0n, true, randomHash());
     const before = await fx.marketplace.getOrder(order.orderKey);
     await expect(
       fx.marketplace
         .connect(fx.arbitrator2)
-        .resolveDispute(order.orderKey, price, false, randomHash()),
+        .arbitratorDecides(order.orderKey, price, false, randomHash()),
     )
       .to.be.revertedWithCustomError(fx.marketplace, "WrongOrderState")
       .withArgs(STATE.DISPUTED, STATE.SETTLED);
@@ -186,7 +186,7 @@ describe("resolveDispute", function () {
         await atTimestamp(arbitrationDeadline + offset);
         const tx = fx.marketplace
           .connect(fx.arbitrator2)
-          .resolveDispute(order.orderKey, 0n, true, randomHash());
+          .arbitratorDecides(order.orderKey, 0n, true, randomHash());
         if (offset > 0n) {
           await expect(tx).to.be.revertedWithCustomError(fx.marketplace, "DeadlinePassed");
         } else {
