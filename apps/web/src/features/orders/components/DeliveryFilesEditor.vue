@@ -73,7 +73,7 @@ function modeOptions(entry: DeliveryEntry): { value: string; label: string }[] {
         <div class="entry__head">
           <span class="entry__name">{{ entry.file.name }}</span>
           <span class="muted">{{ formatBytes(entry.file.size) }}</span>
-          <AppButton kind="text" :disabled="disabled" @click="remove(entry.key)">remove</AppButton>
+          <AppButton kind="text" :disabled="disabled" @click="remove(entry.key)">Remove</AppButton>
         </div>
         <SelectField
           :model-value="entry.mode"

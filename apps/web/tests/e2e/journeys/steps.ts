@@ -108,6 +108,7 @@ export async function deliver(
   await seller.click("upload-delivery");
   await seller.expectData("upload-hash-match", "result", /match|ok|true|same/i);
   await seller.click("submit-delivery");
+  await seller.click("confirm-submit-delivery");
   await seller.expectData("order-state", "state", /^SUBMITTED$/);
   return final;
 }
@@ -120,6 +121,7 @@ export async function accept(
   const buyer = await ctx.as(buyerKey);
   await buyer.goto(`/orders/${orderId}`);
   await buyer.click("accept-delivery");
+  await buyer.click("confirm-accept-delivery");
   await buyer.expectData("order-state", "state", /^SETTLED$/);
 }
 

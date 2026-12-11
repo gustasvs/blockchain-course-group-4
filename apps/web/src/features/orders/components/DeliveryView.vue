@@ -90,7 +90,7 @@ const canSeeDownloads = computed(
         <AppButton
           kind="secondary"
           disabled
-          :reason="download.enabled ? 'No uploaded file matches the hash on-chain' : download.reason"
+          :reason="download.enabled ? 'No stored files match this delivery' : download.reason"
           data-testid="download-final"
         >
           Download the clean {{ several ? "files" : "file" }}

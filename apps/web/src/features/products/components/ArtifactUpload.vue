@@ -26,6 +26,8 @@ const previewFile = ref<File | null>(null);
 const browserHash = ref<string | null>(null);
 const result = ref<ProductArtifactsDto | null>(null);
 const { submitting, error, submit } = useSubmit();
+const hashing = ref(false);
+const hashError = ref("");
 
 const tooLarge = computed(() => {
   const max = limits.value;
@@ -38,9 +40,18 @@ const tooLarge = computed(() => {
 
 async function upload(): Promise<void> {
   const final = finalFile.value;
-  if (final === null || tooLarge.value) return;
+  if (final === null || tooLarge.value || hashing.value || submitting.value) return;
   result.value = null;
-  browserHash.value = await sha256OfFile(final);
+  hashError.value = "";
+  hashing.value = true;
+  try {
+    browserHash.value = await sha256OfFile(final);
+  } catch {
+    hashError.value = "The file could not be read. Choose it again.";
+    return;
+  } finally {
+    hashing.value = false;
+  }
   const preview = previewFile.value;
   const uploaded = await submit((key) => productsApi.uploadArtifacts(props.product.id, final, preview, key));
   if (uploaded !== null) {
@@ -83,13 +94,13 @@ async function upload(): Promise<void> {
         :help="`A PNG or JPEG of at most ${limits ? Math.round(limits.maxPreviewPixels / 1_000_000) : 20} megapixels. The server makes a watermarked copy for the public page. It is not checked against the product file.`"
         data-testid="artifact-preview"
       />
-      <NoticeBox v-if="error" tone="danger" title="Not uploaded"
-        ><p>{{ error }}</p></NoticeBox
+      <NoticeBox v-if="error || hashError" tone="danger" title="Not uploaded"
+        ><p>{{ hashError || error }}</p></NoticeBox
       >
       <template #actions>
         <AppButton
           type="submit"
-          :busy="submitting"
+          :busy="submitting || hashing"
           :disabled="finalFile === null || tooLarge"
           :reason="finalFile === null ? 'Choose the product file first' : 'A file is over its size limit'"
           data-testid="upload-artifacts"

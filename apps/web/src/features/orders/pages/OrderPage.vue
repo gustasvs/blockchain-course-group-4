@@ -119,8 +119,8 @@ onBeforeUnmount(() => {
     </NoticeBox>
 
     <template v-else-if="order">
-      <NoticeBox v-if="lagging" tone="warn" title="The server has not caught up yet">
-        <p>The state below may be out of date. Reload in a moment.</p>
+      <NoticeBox v-if="lagging" tone="warn" title="Still updating">
+        <p>The state below may be a few seconds behind. Reload the page in a moment.</p>
       </NoticeBox>
       <NoticeBox v-if="!order.metadataAvailable" tone="warn" title="Off-chain record missing">
         <p>

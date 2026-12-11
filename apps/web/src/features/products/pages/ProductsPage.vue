@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from "vue";
 import type { ProductDto, ProductSourceType } from "@group4/shared";
+import { session } from "@/features/auth";
 import { errorMessage } from "@/shared/api/client";
 import { useLoader, useTypedSearch } from "@/shared/composables";
 import {
@@ -72,7 +73,7 @@ async function loadMore(): Promise<void> {
     title="Products"
     hint="Finished work for sale at a fixed price. A purchase is paid on-chain and gives you a non-exclusive licence and the file at once. There is no refund or dispute for products."
   >
-    <template #actions>
+    <template v-if="session" #actions>
       <AppButton kind="text" :to="{ name: 'my-products' }">My products</AppButton>
     </template>
 

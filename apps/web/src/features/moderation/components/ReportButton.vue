@@ -62,7 +62,7 @@ function close(): void {
 
 <template>
   <span v-if="visible" class="report">
-    <AppButton kind="text" data-testid="report-open" @click="open = true">report</AppButton>
+    <AppButton kind="text" data-testid="report-open" @click="open = true">Report</AppButton>
     <UiDialog :open="open" :title="`Report this ${noun}`" @close="close">
       <NoticeBox v-if="sent" tone="ok" title="Report sent" data-testid="report-sent">
         <p>A moderator will look at it.</p>
@@ -94,7 +94,7 @@ function close(): void {
         </template>
       </FormStack>
       <template #actions>
-        <AppButton kind="text" data-testid="report-close" @click="close">close</AppButton>
+        <AppButton kind="text" data-testid="report-close" @click="close">Close</AppButton>
       </template>
     </UiDialog>
   </span>

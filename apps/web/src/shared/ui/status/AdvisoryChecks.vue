@@ -7,7 +7,7 @@ defineProps<{ checks: CheckResultDto[] }>();
 <template>
   <ul v-if="checks.length > 0" class="checks" aria-label="File warnings">
     <li v-for="check in checks" :key="check.code" class="check" :data-check="check.code">
-      <span class="check__code">[ {{ check.code.replaceAll("_", " ") }} ]</span> {{ check.message }}
+      {{ check.message }}
     </li>
   </ul>
 </template>
@@ -24,10 +24,5 @@ defineProps<{ checks: CheckResultDto[] }>();
 
 .check + .check {
   margin-top: var(--space-2);
-}
-
-.check__code {
-  font-size: var(--text-small);
-  color: var(--color-warn);
 }
 </style>

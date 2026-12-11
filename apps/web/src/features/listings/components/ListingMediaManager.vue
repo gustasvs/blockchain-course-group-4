@@ -116,7 +116,7 @@ async function act(item: ListingMediaDto, action: "cover" | "remove"): Promise<v
             :disabled="busy !== null"
             data-testid="listing-media-remove"
             @click="act(item, 'remove')"
-            >remove</AppButton
+            >Remove</AppButton
           >
         </div>
       </li>

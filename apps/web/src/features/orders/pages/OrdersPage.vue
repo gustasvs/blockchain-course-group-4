@@ -71,7 +71,7 @@ const waiting = computed(() => rows.value.filter((row) => row.step !== null).len
     </template>
 
     <UiPanel v-if="isArbitrator" label="Your cases" data-testid="orders-arbitrator-notice">
-      <AppButton kind="text" :to="{ name: 'disputes' }">disputes</AppButton>
+      <AppButton kind="text" :to="{ name: 'disputes' }">Disputes</AppButton>
     </UiPanel>
 
     <template v-else>
@@ -90,7 +90,7 @@ const waiting = computed(() => rows.value.filter((row) => row.step !== null).len
           />
           <template v-else>
             <EmptyState>No orders yet</EmptyState>
-            <AppButton kind="text" :to="{ name: 'market' }">find a creator</AppButton>
+            <AppButton kind="text" :to="{ name: 'market' }">Find a creator</AppButton>
           </template>
         </UiPanel>
 
@@ -102,8 +102,8 @@ const waiting = computed(() => rows.value.filter((row) => row.step !== null).len
             counterparty-label="Buyer"
           />
           <template v-else>
-            <EmptyState>No requests yet</EmptyState>
-            <AppButton kind="text" :to="{ name: 'my-listings' }">your listings</AppButton>
+            <EmptyState>No orders yet</EmptyState>
+            <AppButton kind="text" :to="{ name: 'my-listings' }">Your listings</AppButton>
           </template>
         </UiPanel>
 

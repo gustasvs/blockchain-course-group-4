@@ -200,6 +200,10 @@ abstract contract Orders is ProductRegistry, EIP712 {
             revert NotSeller();
         }
 
+        if (block.timestamp > order.deliveryDeadline) {
+            revert DeadlinePassed();
+        }
+
         uint64 currentTime = uint64(block.timestamp);
 
         order.state = OrderState.SUBMITTED;

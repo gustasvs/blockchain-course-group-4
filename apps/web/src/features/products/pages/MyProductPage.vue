@@ -7,6 +7,7 @@ import { errorMessage } from "@/shared/api/client";
 import { useLoader } from "@/shared/composables";
 import { formatTime } from "@/shared/format";
 import {
+  AdvisoryChecks,
   AppButton,
   EthAmount,
   HashValue,
@@ -37,6 +38,8 @@ watch(id, () => void loader.reload());
 // false after a hash mismatch
 const uploadMatched = ref(true);
 const published = ref(false);
+const publishing = ref(false);
+const draftDirty = ref(false);
 const confirmDelete = ref(false);
 const deleting = ref(false);
 const deleteError = ref("");
@@ -51,7 +54,8 @@ const publishBlocked = computed(() => {
     return current.sourceType === "READY"
       ? "Upload the product file first"
       : "The delivered file of the source order is not stored here";
-  if (!uploadMatched.value) return "The uploaded file's hash did not match; upload it again";
+  if (!uploadMatched.value) return "The uploaded file did not match. Upload it again.";
+  if (draftDirty.value) return "Save your changes to the details first";
   return "";
 });
 
@@ -66,6 +70,7 @@ function onUploaded(matched: boolean): void {
 
 function onPublished(updated: ProductDto): void {
   published.value = true;
+  publishing.value = false;
   replace(updated);
 }
 
@@ -126,7 +131,25 @@ const draftFingerprint = computed(() => {
 
     <div class="stack">
       <NoticeBox v-if="published" tone="ok" title="Published" data-testid="product-published">
-        <p>On-chain and for sale.</p>
+        <p>
+          {{ product.hidden ? "Published, but hidden from the catalogue." : "Your product is now for sale." }}
+        </p>
+      </NoticeBox>
+      <NoticeBox
+        v-if="product.status === 'PUBLISHED' && !product.fileAvailable"
+        tone="warn"
+        title="Not shown in the catalogue"
+      >
+        <p>The product file is missing on the server, so buyers cannot find it.</p>
+      </NoticeBox>
+      <NoticeBox
+        v-else-if="product.status === 'PUBLISHED' && !product.metadataAvailable"
+        tone="warn"
+        title="Details may not match"
+      >
+        <p>
+          The server has no matching title and description for this product, so it may not show correctly.
+        </p>
       </NoticeBox>
       <NoticeBox
         v-if="product.hidden"
@@ -138,14 +161,14 @@ const draftFingerprint = computed(() => {
           Buyers who hold a licence keep it.
           <InfoTip
             label="Why it is hidden"
-            text="Its file matches a commission delivery without a resale-permitted licence, or a moderator hid it after a report. Contact the moderator if you think this is wrong."
+            text="Its file matches a commission delivery without a resale-permitted licence, or a moderator hid it after a report. If you think this is wrong, write to the contact address on the About page."
           />
         </p>
       </NoticeBox>
 
       <template v-if="product.status === 'DRAFT'">
         <UiPanel label="1 Details">
-          <DraftEditor :product="product" @saved="replace" />
+          <DraftEditor :product="product" @saved="replace" @dirty="draftDirty = $event" />
         </UiPanel>
 
         <UiPanel
@@ -179,12 +202,13 @@ const draftFingerprint = computed(() => {
           <ProductPreview :file-id="product.previewFileId" class="preview" />
         </UiPanel>
 
-        <UiPanel label="3 Finalize and publish">
+        <UiPanel label="3 Review and publish">
           <PublishPanel
             :key="draftFingerprint"
             :product="product"
             :blocked-reason="publishBlocked"
             @published="onPublished"
+            @publishing="publishing = $event"
           />
         </UiPanel>
 
@@ -192,7 +216,12 @@ const draftFingerprint = computed(() => {
           label="Delete"
           hint="A draft can be deleted until it is published. A published product cannot be deleted, only taken off sale."
         >
-          <AppButton kind="danger" data-testid="delete-draft" @click="confirmDelete = true"
+          <AppButton
+            kind="danger"
+            :disabled="publishing"
+            reason="The product is being published"
+            data-testid="delete-draft"
+            @click="confirmDelete = true"
             >Delete draft</AppButton
           >
         </UiPanel>
@@ -211,6 +240,7 @@ const draftFingerprint = computed(() => {
           />
         </UiPanel>
         <UiPanel label="Preview">
+          <AdvisoryChecks :checks="product.checks" />
           <ProductPreview :file-id="product.previewFileId" />
         </UiPanel>
       </template>

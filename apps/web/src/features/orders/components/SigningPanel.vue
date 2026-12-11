@@ -215,7 +215,7 @@ function invalidate(): void {
         <AppButton kind="danger" data-testid="confirm-invalidate" @click="invalidate"
           >Cancel the offer</AppButton
         >
-        <AppButton kind="text" @click="confirmCancel = false">keep it</AppButton>
+        <AppButton kind="text" @click="confirmCancel = false">Keep it</AppButton>
       </ActionRow>
     </template>
   </UiDialog>

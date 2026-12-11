@@ -19,7 +19,7 @@ type Outcome = Exclude<TransactionState["stage"], "idle" | "checking" | "request
 const HEADINGS: Record<Outcome, string> = {
   rejected: "Not sent",
   mined: "Confirmed",
-  reverted: "Reverted",
+  reverted: "Failed (reverted)",
   replaced: "Cancelled or replaced",
   uncertain: "Outcome unknown",
 };

@@ -60,7 +60,7 @@ const columns = (counterparty: string): Column[] => [
         size="table"
         :to="{ name: 'order', params: { id: row.order.id } }"
         data-testid="order-link"
-        >open</AppButton
+        >Open</AppButton
       >
     </template>
   </DataTable>

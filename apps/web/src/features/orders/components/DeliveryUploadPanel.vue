@@ -19,6 +19,7 @@ import {
   NoticeBox,
   SelectField,
   TransactionProgress,
+  UiDialog,
   UiPanel,
 } from "@/shared/ui";
 import { runtimeConfig } from "@/shared/config/runtime-config";
@@ -107,7 +108,7 @@ const uploadReason = computed(() => {
 const submitReason = computed(() => {
   if (submitAction.value?.enabled === false) return submitAction.value.reason;
   if (selected.value === null) return "Upload the file first, or submit a hash without upload below";
-  if (hashMismatch.value) return "The server's hash differs from your file's hash";
+  if (hashMismatch.value) return "These files do not match the upload. Upload them again.";
   return "";
 });
 // one primary at a time
@@ -116,6 +117,7 @@ const primaryIsSubmit = computed(
 );
 
 const onChainMismatch = ref<string | null>(null);
+const confirmingSubmit = ref(false);
 
 function send(): void {
   const picked = entries.value;
@@ -136,6 +138,7 @@ function send(): void {
 }
 
 function submitSelected(): void {
+  confirmingSubmit.value = false;
   const draft = selected.value;
   if (draft === null || submitReason.value !== "") return;
   void run("SUBMIT", async () => {
@@ -172,7 +175,7 @@ function removeDraft(draft: DeliveryDraftDto): void {
     <template v-if="submitAction" #hint>
       The buyer sees only watermarked, low-resolution previews until they accept. Uploading changes nothing
       on-chain: the review window of
-      {{ formatDuration(reviewSeconds) }} starts when you submit the hashes.
+      {{ formatDuration(reviewSeconds) }} starts when you submit the delivery.
     </template>
     <template v-if="submitAction">
       <p v-if="order.chain">
@@ -180,12 +183,12 @@ function removeDraft(draft: DeliveryDraftDto): void {
       </p>
     </template>
     <template v-else-if="fileMissing">
-      <NoticeBox tone="warn" title="The buyer sees “file missing”">
-        <p>No upload of yours matches the content hash on-chain. Upload the exact file you hashed.</p>
+      <NoticeBox tone="warn" title="The buyer cannot download this">
+        <p>No stored files match this delivery. Upload exactly the same files again.</p>
       </NoticeBox>
       <p v-if="onChain">On-chain content hash <HashValue :value="onChain.contentHash" /></p>
     </template>
-    <p v-else>Delivery submitted. Only a file matching the on-chain hash counts.</p>
+    <p v-else>Delivery submitted. Only exactly the files you submitted count.</p>
 
     <FormStack v-if="uploadAction" @submit="send">
       <DeliveryFilesEditor
@@ -198,11 +201,8 @@ function removeDraft(draft: DeliveryDraftDto): void {
       <NoticeBox v-if="upload.error.value" tone="danger" title="Upload failed"
         ><p>{{ upload.error.value }}</p></NoticeBox
       >
-      <NoticeBox v-if="onChainMismatch" tone="warn" title="These files are not the ones on-chain">
-        <p>
-          Their content hash <HashValue :value="onChainMismatch" /> differs from the submitted content hash,
-          so they will not clear the warning.
-        </p>
+      <NoticeBox v-if="onChainMismatch" tone="warn" title="These are not the files you submitted">
+        <p>They differ from the submitted delivery, so they will not clear the warning.</p>
       </NoticeBox>
       <template #actions>
         <AppButton
@@ -219,7 +219,7 @@ function removeDraft(draft: DeliveryDraftDto): void {
     </FormStack>
   </UiPanel>
 
-  <UiPanel v-if="submitAction && drafts.length > 0" label="Submit on-chain">
+  <UiPanel v-if="submitAction && drafts.length > 0" label="Send to the buyer">
     <SelectField
       v-if="drafts.length > 1"
       v-model="selectedId"
@@ -232,24 +232,31 @@ function removeDraft(draft: DeliveryDraftDto): void {
       <DeliveryFileList :files="selected.files" />
       <AdvisoryChecks v-if="selected.files.length === 1" :checks="selected.checks" />
       <KeyValueList>
-        <dt>Content hash (server)</dt>
-        <dd><HashValue :value="selected.contentHash" /></dd>
-        <dt>Your browser's SHA-256</dt>
+        <dt>File check</dt>
         <dd
           data-testid="upload-hash-match"
           :data-result="selectedBrowserHash === null ? 'unknown' : hashMismatch ? 'mismatch' : 'match'"
         >
           <template v-if="selectedBrowserHash === null"
-            ><span class="muted">Not computed: uploaded earlier</span></template
+            ><span class="muted">Not checked: uploaded earlier</span></template
           >
           <template v-else-if="hashMismatch"
-            ><span class="bad">[ MISMATCH ]</span> <HashValue :value="selectedBrowserHash"
-          /></template>
-          <template v-else><span class="good">[ MATCH ]</span> the server stored exactly your file</template>
+            ><span class="bad">Does not match your files.</span> Upload them again.</template
+          >
+          <template v-else><span class="good">Matches</span>: the server stored exactly your files</template>
         </dd>
-        <dt>Manifest hash</dt>
-        <dd><HashValue :value="selected.manifestHash" /></dd>
       </KeyValueList>
+      <details class="technical">
+        <summary>Technical details</summary>
+        <KeyValueList>
+          <dt>Content hash</dt>
+          <dd><HashValue :value="selected.contentHash" /></dd>
+          <dt>Your browser's SHA-256</dt>
+          <dd><HashValue v-if="selectedBrowserHash" :value="selectedBrowserHash" /><span v-else>-</span></dd>
+          <dt>Manifest hash</dt>
+          <dd><HashValue :value="selected.manifestHash" /></dd>
+        </KeyValueList>
+      </details>
     </template>
     <ActionRow>
       <AppButton
@@ -258,14 +265,14 @@ function removeDraft(draft: DeliveryDraftDto): void {
         :disabled="submitReason !== '' || running !== null"
         :reason="submitReason"
         data-testid="submit-delivery"
-        @click="submitSelected"
+        @click="confirmingSubmit = true"
       >
         Submit the delivery
       </AppButton>
       <InfoTip
         v-if="selected"
         label="About submitting the delivery"
-        :text="`Submitting records these two hashes permanently and starts the buyer's ${formatDuration(reviewSeconds)} review window. One submission per order.`"
+        :text="`Submitting is final: it records these files on-chain and starts the buyer's ${formatDuration(reviewSeconds)} review window. One submission per order.`"
       />
       <AppButton
         v-if="selected && !selected.confirmed"
@@ -275,12 +282,26 @@ function removeDraft(draft: DeliveryDraftDto): void {
         data-testid="remove-draft"
         @click="removeDraft(selected)"
       >
-        delete this upload
+        Delete this upload
       </AppButton>
     </ActionRow>
     <NoticeBox v-if="removeError" tone="danger" title="Not deleted"
       ><p>{{ removeError }}</p></NoticeBox
     >
+    <UiDialog :open="confirmingSubmit" title="Submit the delivery?" @close="confirmingSubmit = false">
+      <p>
+        This is final and can be done once per order. The buyer's {{ formatDuration(reviewSeconds) }} review
+        window starts now.
+      </p>
+      <template #actions>
+        <ActionRow>
+          <AppButton kind="primary" data-testid="confirm-submit-delivery" @click="submitSelected"
+            >Submit</AppButton
+          >
+          <AppButton kind="text" @click="confirmingSubmit = false">Not yet</AppButton>
+        </ActionRow>
+      </template>
+    </UiDialog>
   </UiPanel>
 
   <HashOnlySubmit
@@ -314,5 +335,14 @@ function removeDraft(draft: DeliveryDraftDto): void {
 
 .bad {
   color: var(--color-danger);
+}
+
+.technical {
+  margin-top: var(--space-3);
+}
+
+.technical summary {
+  cursor: pointer;
+  color: var(--color-text-strong);
 }
 </style>

@@ -70,7 +70,7 @@ async function purchase(productKey: string): Promise<string> {
       emit("purchased", indexed, mined.hash);
       return "";
     }
-    return "The purchase is mined, but the server has not recorded it yet. Reload this page in a moment.";
+    return "Your purchase went through. It can take a few seconds to show here; reload the page if the download does not appear.";
   } catch (caught) {
     return errorMessage(caught);
   }
@@ -124,7 +124,7 @@ async function purchase(productKey: string): Promise<string> {
     </div>
 
     <TransactionProgress :state="tx.state.value" :busy="running !== null" />
-    <NoticeBox v-if="notice" tone="warn" title="Not confirmed yet" data-testid="checkout-notice"
+    <NoticeBox v-if="notice" tone="warn" title="Not shown yet" data-testid="checkout-notice"
       ><p>{{ notice }}</p></NoticeBox
     >
   </UiPanel>

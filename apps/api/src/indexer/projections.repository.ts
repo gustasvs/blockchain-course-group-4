@@ -317,7 +317,7 @@ export async function projectPublished(
                          metadata_hash = $5, source_order_key = $6, published_at = $7, price_wei = $8,
                          snapshot_id = $9, metadata_available = $10,
                          title = COALESCE($11, title), description = COALESCE($12, description),
-                         final_file_id = $13, preview_file_id = $14, version = version + 1
+                         final_file_id = $13, preview_file_id = $14, version = version + 1, deleted_at = NULL
      WHERE id = $1`,
     [
       existing.id,
@@ -330,6 +330,12 @@ export async function projectPublished(
       snapshot?.preview_file_id ?? null,
     ]
   );
+  if (snapshot !== null) {
+    await db.query(
+      "UPDATE files SET deleted_at = NULL WHERE id = ANY($1::uuid[]) AND deleted_at IS NOT NULL",
+      [[snapshot.final_file_id, snapshot.preview_file_id].filter((v): v is string => v !== null)]
+    );
+  }
   return existing;
 }
 

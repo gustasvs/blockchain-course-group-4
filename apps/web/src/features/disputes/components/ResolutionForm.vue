@@ -275,7 +275,7 @@ function sign(): void {
           text="The decision is final once mined. All amounts become withdrawal credit; nobody's wallet is paid directly."
         />
         <AppButton kind="text" :disabled="busy" data-testid="change-resolution" @click="reviewing = false"
-          >change</AppButton
+          >Change</AppButton
         >
       </div>
       <NoticeBox v-if="prepare.error.value" tone="danger" title="Not sent"

@@ -72,3 +72,5 @@ docs-check/
 
 # raw assets, processed copies in apps/web/src/assets
 source_materials/
+
+.idea/

@@ -275,7 +275,7 @@ function targetRoute(report: ReportDto) {
       </template>
       <template #actions>
         <AppButton kind="text" :disabled="submitting" data-testid="moderation-cancel" @click="planned = null"
-          >cancel</AppButton
+          >Cancel</AppButton
         >
       </template>
     </UiDialog>

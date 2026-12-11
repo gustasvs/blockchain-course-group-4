@@ -55,7 +55,7 @@ async function send(request: Omit<TransactionRequest, "expectedWallet">): Promis
     const indexed = await waitForIndexed(mined.blockNumber, () => productsApi.get(props.product.id));
     if (indexed !== null) emit("changed", indexed);
     if (indexed === null || indexed.indexedBlock < mined.blockNumber)
-      return "Done on-chain; the server has not caught up yet. Reload in a moment.";
+      return "Done. It can take a few seconds to show here.";
     return "";
   } catch (caught) {
     return errorMessage(caught);
@@ -93,7 +93,9 @@ function setActive(active: boolean): void {
         <dd><EthAmount :wei="live.data.value.priceWei" strong data-testid="live-price" /></dd>
         <dt>Sales</dt>
         <dd data-testid="live-active">
-          {{ live.data.value.active ? "Open: anyone can buy it" : "Stopped: no one can buy it" }}
+          <template v-if="!live.data.value.active">Stopped: no one can buy it</template>
+          <template v-else-if="product.hidden">Open, but hidden from the catalogue</template>
+          <template v-else>Open: anyone can buy it</template>
         </dd>
       </KeyValueList>
 
@@ -135,7 +137,7 @@ function setActive(active: boolean): void {
     </template>
 
     <TransactionProgress :state="tx.state.value" :busy="running !== null" />
-    <NoticeBox v-if="notice" tone="warn" title="Not confirmed yet"
+    <NoticeBox v-if="notice" tone="warn" title="Not shown yet"
       ><p>{{ notice }}</p></NoticeBox
     >
   </div>

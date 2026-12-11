@@ -53,8 +53,10 @@ const checked = computed(
     <NoticeBox v-if="loader.error.value" tone="danger" title="Your purchases could not be loaded"
       ><p>{{ loader.error.value }}</p></NoticeBox
     >
-    <LoadingCursor v-else-if="!loader.data.value" label="Loading your licences" />
-    <EmptyState v-else-if="loader.data.value.items.length === 0">No licences yet</EmptyState>
+    <LoadingCursor v-else-if="!loader.data.value" label="Loading your purchases" />
+    <EmptyState v-else-if="loader.data.value.items.length === 0"
+      >You have not bought anything yet. Browse Products or order a commission.</EmptyState
+    >
     <template v-else>
       <DataTable
         :columns="COLUMNS"

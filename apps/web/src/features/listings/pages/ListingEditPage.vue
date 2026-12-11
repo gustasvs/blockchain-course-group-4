@@ -128,6 +128,13 @@ function body() {
   };
 }
 
+const FIELD_MESSAGES: Record<string, string> = {
+  title: "Enter a title of at least 3 characters.",
+  description: "Enter a description.",
+  exclusivePriceWei: "Enter a price above zero.",
+  resalePriceWei: "Enter a price above zero.",
+};
+
 // same schema as the api
 function validate() {
   const result = isNew.value ? createListingSchema.safeParse(body()) : patchListingSchema.safeParse(body());
@@ -135,7 +142,7 @@ function validate() {
   if (!result.success) {
     for (const issue of result.error.issues) {
       const key = typeof issue.path[0] === "string" ? issue.path[0] : "modes";
-      found[key] ??= issue.message;
+      found[key] ??= FIELD_MESSAGES[key] ?? issue.message;
     }
   }
   errors.value = found;
@@ -286,7 +293,7 @@ const blockedReason = computed(() => {
               data-testid="listing-save"
               >{{ isNew ? "Create listing" : "Save changes" }}</AppButton
             >
-            <AppButton kind="text" :to="{ name: 'my-listings' }">cancel</AppButton>
+            <AppButton kind="text" :to="{ name: 'my-listings' }">Cancel</AppButton>
           </template>
         </FormStack>
       </UiPanel>
@@ -295,7 +302,7 @@ const blockedReason = computed(() => {
         <NoticeBox v-if="createdNote" tone="ok" title="Listing created" class="created-note">
           <p>
             Add images and videos here, and choose which one is the cover on the market card.
-            <AppButton kind="text" @click="createdNote = false">dismiss</AppButton>
+            <AppButton kind="text" @click="createdNote = false">Dismiss</AppButton>
           </p>
         </NoticeBox>
         <ListingMediaManager

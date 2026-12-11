@@ -1,17 +1,19 @@
 <script setup lang="ts">
-import { computed } from "vue";
+import { computed, ref } from "vue";
 import { feeOf, LICENCE_MODE_LABELS } from "@group4/shared";
 import type { OrderDto } from "@group4/shared";
 import { currentWallet } from "@/features/auth";
 import { useTransaction } from "@/shared/chain";
 import { useRunning } from "@/shared/composables";
 import {
+  ActionRow,
   AppButton,
   DeadlineCountdown,
   EthAmount,
   InfoTip,
   KeyValueList,
   TransactionProgress,
+  UiDialog,
   UiPanel,
 } from "@/shared/ui";
 import { acceptDeliveryTx } from "../chain/order-chain";
@@ -30,8 +32,10 @@ const { running, run } = useRunning<"ACCEPT_DELIVERY">();
 const accept = computed(() => props.actions.ACCEPT_DELIVERY);
 const price = computed(() => BigInt(props.order.chain?.priceWei ?? "0"));
 const fee = computed(() => feeOf(price.value));
+const confirming = ref(false);
 
 function acceptDelivery(): void {
+  confirming.value = false;
   void run("ACCEPT_DELIVERY", async () => {
     const mined = await tx.run(acceptDeliveryTx(props.order, currentWallet.value));
     if (mined !== null) await props.onMined?.(mined.blockNumber);
@@ -73,11 +77,25 @@ function acceptDelivery(): void {
       :disabled="!accept.enabled"
       :reason="accept.reason"
       data-testid="accept-delivery"
-      @click="acceptDelivery"
+      @click="confirming = true"
     >
       Accept and release payment
     </AppButton>
     <TransactionProgress class="gap" :state="tx.state.value" :busy="running !== null" />
+    <UiDialog :open="confirming" title="Accept and release payment?" @close="confirming = false">
+      <p>
+        This releases <EthAmount :wei="price - fee" /> to the seller as withdrawal credit and settles the
+        order. You cannot open a dispute afterwards.
+      </p>
+      <template #actions>
+        <ActionRow>
+          <AppButton kind="primary" data-testid="confirm-accept-delivery" @click="acceptDelivery"
+            >Accept and pay</AppButton
+          >
+          <AppButton kind="text" @click="confirming = false">Not yet</AppButton>
+        </ActionRow>
+      </template>
+    </UiDialog>
   </UiPanel>
 </template>
 

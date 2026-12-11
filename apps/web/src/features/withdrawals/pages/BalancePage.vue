@@ -75,7 +75,7 @@ function withdraw(): void {
       withdrawn.value = amount;
       notice.value =
         indexed === null || indexed.indexedBlock < mined.blockNumber
-          ? "The totals below update once the server catches up."
+          ? "The totals below can take a few seconds to update."
           : "";
     } catch (caught) {
       withdrawn.value = null;
@@ -101,7 +101,7 @@ const PENDING_COLUMNS: Column[] = [
   { key: "dismiss", label: "" },
 ];
 const pendingKey = (row: PendingTransaction) => row.hash;
-const OUTCOME_TEXT = { mined: "Mined", reverted: "Reverted" } as const;
+const OUTCOME_TEXT = { mined: "Confirmed", reverted: "Failed (reverted)" } as const;
 </script>
 
 <template>
@@ -134,9 +134,8 @@ const OUTCOME_TEXT = { mined: "Mined", reverted: "Reverted" } as const;
             </AppButton>
             <InfoTip label="About withdrawing">
               The whole credit moves to your wallet
-              <HashValue v-if="currentWallet" :value="currentWallet" /> in one transaction. 
-              
-              <p>You pay thenetwork gas.</p>
+              <HashValue v-if="currentWallet" :value="currentWallet" /> in one transaction. You pay the
+              network gas.
             </InfoTip>
           </ActionRow>
         </template>

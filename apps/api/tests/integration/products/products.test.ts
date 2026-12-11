@@ -9,7 +9,7 @@ import {
   NON_EXCLUSIVE_TEMPLATE,
   ZERO_HASH,
 } from "@group4/shared";
-import type { OrderDto, Page, ProductDto, PurchaseDto, ReportDto } from "@group4/shared";
+import type { OrderDto, Page, ProductDto, PurchaseDto } from "@group4/shared";
 import { deploymentFilesDir } from "../../../src/config/paths.ts";
 import { expectBalanceMatchesChain, expectError, sha256Hex } from "../../helpers/assertions.ts";
 import { fileForm, TestUser } from "../../helpers/client.ts";
@@ -310,12 +310,9 @@ describe("ready-made products", () => {
 
 describe("commission resale and the exclusive-copy rule", () => {
   let app: TestApp;
-  let moderator: TestUser;
 
   beforeAll(async () => {
     app = await startTestApp();
-    moderator = TestUser.demo(app, "admin");
-    await moderator.login();
   });
   afterAll(async () => {
     await app.stop();
@@ -386,7 +383,7 @@ describe("commission resale and the exclusive-copy rule", () => {
     expect(got.headers.get("content-disposition")).not.toContain("final-artwork");
   });
 
-  it("hides a ready-made product that repeats an exclusive delivery and files a system report", async () => {
+  it("refuses a ready-made product that repeats an exclusive delivery", async () => {
     const { buyer, seller } = await freshPair(app);
     const exclusiveBytes = await randomPng();
     const { order } = await (async () => {
@@ -401,26 +398,13 @@ describe("commission resale and the exclusive-copy rule", () => {
     })();
     expect(order.licenceMode).toBe("EXCLUSIVE");
 
-    const { product } = await publishedReadyProduct(seller, {
-      title: "Suspicious exclusive copy",
-      final: exclusiveBytes,
-    });
-    // The contract accepted it; the indexer hid it.
-    expect(product.status).toBe("PUBLISHED");
-    expect(product.hidden).toBe(true);
-    expect(
-      (await publicProducts(app, { q: "Suspicious exclusive copy" })).map((p) => p.id),
-    ).not.toContain(product.id);
-    const visitor = TestUser.demo(app, "buyer2");
-    expectError(await visitor.request("GET", apiPath("product", { id: product.id })), 404);
-
-    const reports = await moderator.get<Page<ReportDto>>("moderationReports", {}, { limit: 100 });
-    const report = reports.items.find((item) => item.targetId === product.id);
-    expect(report?.reporterWallet).toBeNull();
-    expect(report?.targetType).toBe("PRODUCT");
-    expect(report?.category).toBe("COPYRIGHT");
-    expect(report?.targetHidden).toBe(true);
-    expect(report?.status).toBe("OPEN");
+    const draft = await createProductDraft(seller, { sourceType: "READY", title: "Exclusive copy" });
+    await uploadProductArtifacts(seller, draft.id, { final: exclusiveBytes });
+    const finalized = await finalizeProduct(seller, draft.id);
+    await expect(seller.contract.publishReadyProduct.staticCall(finalized.terms)).rejects.toThrow(
+      /IsReserved/,
+    );
+    expect((await seller.get<ProductDto>("product", { id: draft.id })).status).toBe("DRAFT");
   });
 
   it("does not flag a ready-made product that repeats the seller's own resale-permitted delivery", async () => {

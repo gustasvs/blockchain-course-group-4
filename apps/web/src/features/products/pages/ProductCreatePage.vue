@@ -75,7 +75,7 @@ async function create(): Promise<void> {
     // schema messages are developer-facing
     const fields = new Set(parsed.error.issues.map((issue) => String(issue.path[0] ?? "")));
     const missing = [
-      fields.has("title") ? "a title" : "",
+      fields.has("title") ? "a title of at least 3 characters" : "",
       fields.has("description") ? "a description" : "",
       fields.has("priceWei") ? "a price above zero" : "",
     ].filter((part) => part !== "");
@@ -160,7 +160,10 @@ async function create(): Promise<void> {
             data-testid="product-price"
           />
           <NoticeBox v-if="formError || error" tone="danger" title="Not created"
-            ><p>{{ formError || error }}</p></NoticeBox
+            ><p>{{ formError || error }}</p>
+            <p v-if="orderId !== null && error?.includes('already have a product draft')">
+              <RouterLink :to="{ name: 'my-products' }">Open My products</RouterLink> to continue that draft.
+            </p></NoticeBox
           >
           <template #actions>
             <AppButton
