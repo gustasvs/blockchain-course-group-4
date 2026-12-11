@@ -54,7 +54,8 @@ export async function insertDeployment(
 
 // cascades to every owned row
 export async function deleteAllDeployments(db: Db): Promise<string[]> {
-  const result = await db.query<{ deployment_id: string }>("DELETE FROM deployments RETURNING deployment_id");
+  const result = await db.query<{ deployment_id: string }>("SELECT deployment_id FROM deployments");
+  await db.query("TRUNCATE TABLE deployments CASCADE");
   return result.rows.map((row) => row.deployment_id);
 }
 

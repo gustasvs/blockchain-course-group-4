@@ -25,6 +25,12 @@ export function moderationRoutes(ctx: AppContext): Router {
     validate("query", paginationQuerySchema),
     controller.listReports
   );
+  router.get(
+    API_ROUTES.moderationActions,
+    ...requireRead(ctx),
+    validate("query", paginationQuerySchema),
+    controller.listActions
+  );
   router.post(
     API_ROUTES.moderationActions,
     ...requireWrite(ctx),

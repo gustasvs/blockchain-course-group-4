@@ -20,6 +20,8 @@ export const agreement: Journey = {
     await seller.fill("listing-resale-price", "0.2");
     await seller.select("listing-status", "ACTIVE");
     await seller.click("listing-save");
+    await seller.idFromUrl("/me/listings/");
+    await seller.goto("/me/listings");
     await seller.expectText("my-listings", new RegExp(TITLE));
 
     const orderId = await requestWork(ctx, TITLE);

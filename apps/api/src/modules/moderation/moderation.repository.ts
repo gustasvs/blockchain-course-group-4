@@ -95,3 +95,23 @@ export async function insertAction(
   if (row === undefined) throw new Error("Moderation action missing after insert");
   return row;
 }
+
+export function listActions(
+  db: Db,
+  deploymentId: string,
+  cursor: Cursor | null,
+  limit: number
+): Promise<ActionRow[]> {
+  const values: unknown[] = [deploymentId];
+  let page = "";
+  if (cursor !== null) {
+    values.push(cursor.createdAt, cursor.id);
+    page = "AND (created_at, id) < ($2::timestamptz, $3::uuid)";
+  }
+  values.push(limit + 1);
+  return many<ActionRow>(
+    db,
+    `SELECT * FROM moderation_actions WHERE deployment_id = $1 ${page} ORDER BY created_at DESC, id DESC LIMIT $${values.length}`,
+    values
+  );
+}

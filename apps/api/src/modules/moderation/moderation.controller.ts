@@ -16,6 +16,10 @@ export function moderationController(ctx: AppContext) {
       res.setHeader("Cache-Control", "no-store");
       res.json(await service.listReports(ctx, authOf(res), validated(res, "query")));
     }),
+    listActions: handler(async (_req, res) => {
+      res.setHeader("Cache-Control", "no-store");
+      res.json(await service.listActions(ctx, authOf(res), validated(res, "query")));
+    }),
     act: handler(async (req, res) => {
       const auth = authOf(res);
       const input = validated<ModerationActionRequest>(res, "body");

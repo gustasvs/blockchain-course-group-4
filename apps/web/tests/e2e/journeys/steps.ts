@@ -103,10 +103,8 @@ export async function deliver(
 ): Promise<TestFile> {
   const seller = await ctx.as("seller");
   const final = pngFile(name, 128);
-  const preview = pngFile(`${name}-preview`, 96);
   await seller.goto(`/orders/${orderId}`);
-  await seller.attach("delivery-final-file", final.path);
-  await seller.attach("delivery-preview-file", preview.path);
+  await seller.attach("delivery-files", final.path);
   await seller.click("upload-delivery");
   await seller.expectData("upload-hash-match", "result", /match|ok|true|same/i);
   await seller.click("submit-delivery");

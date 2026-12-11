@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import type {
   CreateReportRequest,
   ModerationActionDto,
+  ModerationActionLogEntryDto,
   ModerationActionRequest,
   Page,
   ReportDto,
@@ -12,6 +13,7 @@ import { errors } from "../../http/errors.ts";
 import type { AuthContext } from "../../http/middleware/request-context.ts";
 import { decodeCursor, toPage } from "../../http/pagination.ts";
 import { getListing, listingTitles, setListingHidden } from "../listings/listings.service.ts";
+import { displayNames } from "../profiles/profiles.service.ts";
 import { productTitles, reportableProduct, setProductHidden } from "../products/products.service.ts";
 import * as repo from "./moderation.repository.ts";
 
@@ -75,6 +77,48 @@ export async function listReports(
       category: row.category,
       reason: row.reason,
       status: row.status,
+      createdAt: row.created_at.toISOString(),
+    };
+  });
+}
+
+export async function listActions(
+  ctx: AppContext,
+  auth: AuthContext,
+  query: { cursor?: string | undefined; limit: number }
+): Promise<Page<ModerationActionLogEntryDto>> {
+  requireModerator(auth);
+  const rows = await repo.listActions(
+    ctx.db,
+    ctx.manifest.deploymentId,
+    decodeCursor(query.cursor),
+    query.limit
+  );
+  const listings = await listingTitles(
+    ctx,
+    rows.filter((r) => r.target_type === "LISTING").map((r) => r.target_id)
+  );
+  const products = await productTitles(
+    ctx,
+    rows.filter((r) => r.target_type === "PRODUCT").map((r) => r.target_id)
+  );
+  const nameOf = await displayNames(
+    ctx,
+    rows.map((r) => r.actor_wallet)
+  );
+  return toPage(rows, query.limit, ctx.sync.indexedBlock, (row) => {
+    const target = (row.target_type === "LISTING" ? listings : products).get(row.target_id);
+    return {
+      id: row.id,
+      actorWallet: row.actor_wallet,
+      actorName: nameOf(row.actor_wallet),
+      targetType: row.target_type,
+      targetId: row.target_id,
+      targetTitle: target?.title ?? "(removed)",
+      targetHidden: target?.hidden ?? false,
+      action: row.action,
+      reason: row.reason,
+      reportId: row.report_id,
       createdAt: row.created_at.toISOString(),
     };
   });

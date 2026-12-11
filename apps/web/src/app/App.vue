@@ -155,6 +155,14 @@ async function leave(): Promise<void> {
         count-badge
         data-testid="nav-reports"
       />
+      <SideNavItem
+        v-if="user.isModerator"
+        :to="{ name: 'moderation-audit' }"
+        icon="reports"
+        label="audit log"
+        :match="['moderation-audit']"
+        data-testid="nav-audit-log"
+      />
       <SideNavItem :to="{ name: 'my-profile' }" icon="profile" label="profile" :match="['my-profile']" />
     </template>
     <SideNavItem :to="{ name: 'about' }" icon="about" label="about" :match="['about']" />
@@ -181,8 +189,8 @@ async function leave(): Promise<void> {
     </div>
     <div v-else-if="!chainClock.reachable" class="banner">
       <NoticeBox tone="warn" title="[ NODE UNREACHABLE ] The blockchain node does not answer">
-          States and deadlines on this page may be out of date. Transactions cannot be sent until the node is
-          back.
+        States and deadlines on this page may be out of date. Transactions cannot be sent until the node is
+        back.
       </NoticeBox>
     </div>
 

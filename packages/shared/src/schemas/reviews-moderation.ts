@@ -72,3 +72,9 @@ export interface ModerationActionDto {
   reportId: string | null;
   createdAt: string;
 }
+
+export interface ModerationActionLogEntryDto extends ModerationActionDto {
+  actorName: string;
+  targetTitle: string;
+  targetHidden: boolean;
+}
