@@ -134,16 +134,23 @@ const OUTCOME_TEXT = { mined: "Confirmed", reverted: "Failed (reverted)" } as co
             </AppButton>
             <InfoTip label="About withdrawing">
               The whole credit moves to your wallet
-              <HashValue v-if="currentWallet" :value="currentWallet" /> in one transaction. You pay the
-              network gas.
+              <HashValue v-if="currentWallet" :value="currentWallet" /> in one transaction.
+
+              <p>You pay the network gas.</p>
             </InfoTip>
           </ActionRow>
         </template>
         <TransactionProgress class="progress-gap" :state="tx.state.value" :busy="running !== null" />
-        <NoticeBox v-if="withdrawn !== null" tone="ok" title="Withdrawn" data-testid="withdraw-confirmed">
+        <NoticeBox
+          v-if="withdrawn !== null"
+          class="progress-gap"
+          tone="ok"
+          title="Withdrawn"
+          data-testid="withdraw-confirmed"
+        >
           <p>{{ formatEth(withdrawn) }} is now in your wallet.</p>
         </NoticeBox>
-        <NoticeBox v-if="notice" tone="warn" title="Note"
+        <NoticeBox v-if="notice" class="progress-gap" tone="warn" title="Note"
           ><p>{{ notice }}</p></NoticeBox
         >
       </UiPanel>

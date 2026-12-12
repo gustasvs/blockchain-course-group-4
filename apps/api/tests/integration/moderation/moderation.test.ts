@@ -1,7 +1,14 @@
 import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { apiPath } from "@group4/shared";
-import type { ListingDto, ModerationActionDto, Page, ProductDto, ReportDto } from "@group4/shared";
+import type {
+  ListingDto,
+  ModerationActionDto,
+  ModerationActionLogEntryDto,
+  Page,
+  ProductDto,
+  ReportDto,
+} from "@group4/shared";
 import { expectError, expectNoneOf } from "../../helpers/assertions.ts";
 import { TestUser } from "../../helpers/client.ts";
 import { startTestApp } from "../../helpers/environment.ts";
@@ -40,6 +47,8 @@ describe("moderation", () => {
     });
   const reports = async () =>
     (await moderator.get<Page<ReportDto>>("moderationReports", {}, { limit: 100 })).items;
+  const auditLog = (query: Record<string, string | number> = { limit: 100 }) =>
+    moderator.get<Page<ModerationActionLogEntryDto>>("moderationActions", {}, query);
 
   it("gives the moderation queue and actions to the moderator only", async () => {
     const member = await freshBuyer(app);
@@ -240,6 +249,130 @@ describe("moderation", () => {
     expectError(
       await moderator.request("GET", apiPath("orderAgreementRecord", { id: order.id })),
       404,
+    );
+  });
+
+  it("gives the audit log to the moderator only", async () => {
+    expectError(await visitor.request("GET", apiPath("moderationActions")), 401);
+    const member = await freshBuyer(app);
+    expectError(await member.request("GET", apiPath("moderationActions")), 403, "FORBIDDEN");
+    const arbitrator = TestUser.demo(app, "arbitrator");
+    await arbitrator.login();
+    expectError(await arbitrator.request("GET", apiPath("moderationActions")), 403, "FORBIDDEN");
+    const allowed = await moderator.request("GET", apiPath("moderationActions"));
+    expect(allowed.status).toBe(200);
+    expect(allowed.headers.get("cache-control")).toBe("no-store");
+  });
+
+  it("records every hide and unhide in the audit log, newest first, with the moderator and the target", async () => {
+    const seller = await freshSeller(app);
+    const title = `Audited listing ${randomBytes(4).toString("hex")}`;
+    const listing = await createListing(seller, { title });
+    const reporter = await freshBuyer(app);
+    const filed = await report(reporter, "LISTING", listing.id);
+    const { product } = await publishedReadyProduct(seller, {
+      title: `Audited product ${randomBytes(3).toString("hex")}`,
+    });
+
+    const hideListing = await act(moderator, {
+      targetType: "LISTING",
+      targetId: listing.id,
+      action: "HIDE",
+      reason: "Copied portfolio",
+      reportId: filed.body.id,
+    });
+    const hideProduct = await act(moderator, {
+      targetType: "PRODUCT",
+      targetId: product.id,
+      action: "HIDE",
+      reason: "Copied artwork",
+    });
+    const unhideListing = await act(moderator, {
+      targetType: "LISTING",
+      targetId: listing.id,
+      action: "UNHIDE",
+      reason: "Seller proved authorship",
+    });
+    // A refused action leaves no entry.
+    expectError(
+      await act(moderator, {
+        targetType: "LISTING",
+        targetId: "00000000-0000-4000-8000-000000000000",
+        action: "HIDE",
+        reason: "Never recorded",
+      }),
+      404,
+    );
+
+    const log = (await auditLog()).items;
+    expect(log.slice(0, 3).map((entry) => entry.id)).toEqual([
+      unhideListing.body.id,
+      hideProduct.body.id,
+      hideListing.body.id,
+    ]);
+    expect(log.map((entry) => entry.reason)).not.toContain("Never recorded");
+    const times = log.map((entry) => Date.parse(entry.createdAt));
+    expect(times).toEqual([...times].sort((a, b) => b - a));
+
+    const moderatorName = (await moderator.get<{ user: { displayName: string } }>("authSession"))
+      .user.displayName;
+    expect(log[2]).toMatchObject({
+      actorWallet: ADMIN_ARBITRATOR,
+      actorName: moderatorName,
+      targetType: "LISTING",
+      targetId: listing.id,
+      targetTitle: title,
+      // The current state of the target, not the state the action left it in.
+      targetHidden: false,
+      action: "HIDE",
+      reason: "Copied portfolio",
+      reportId: filed.body.id,
+    });
+    expect(log[1]).toMatchObject({
+      targetType: "PRODUCT",
+      targetId: product.id,
+      targetTitle: product.title,
+      targetHidden: true,
+      action: "HIDE",
+      reason: "Copied artwork",
+      reportId: null,
+    });
+    expect(log[0]).toMatchObject({ action: "UNHIDE", reason: "Seller proved authorship" });
+
+    await act(moderator, { targetType: "PRODUCT", targetId: product.id, action: "UNHIDE" });
+  });
+
+  it("pages through the audit log without repeating or skipping an entry", async () => {
+    const seller = await freshSeller(app);
+    const listing = await createListing(seller);
+    const made: string[] = [];
+    for (const action of ["HIDE", "UNHIDE", "HIDE", "UNHIDE"]) {
+      const done = await act(moderator, { targetType: "LISTING", targetId: listing.id, action });
+      expect(done.status).toBe(201);
+      made.unshift(done.body.id);
+    }
+
+    const all = (await auditLog()).items.map((entry) => entry.id);
+    const paged: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const page: Page<ModerationActionLogEntryDto> = await auditLog(
+        cursor === null ? { limit: 3 } : { limit: 3, cursor },
+      );
+      expect(page.items.length).toBeLessThanOrEqual(3);
+      paged.push(...page.items.map((entry) => entry.id));
+      cursor = page.nextCursor;
+    } while (cursor !== null && paged.length < all.length + 3);
+    expect(cursor).toBeNull();
+    expect(paged).toEqual(all);
+    expect(new Set(paged).size).toBe(paged.length);
+    expect(paged.slice(0, 4)).toEqual(made);
+
+    expectError(
+      await moderator.request("GET", apiPath("moderationActions"), {
+        query: { cursor: "not-a-cursor" },
+      }),
+      400,
     );
   });
 });
